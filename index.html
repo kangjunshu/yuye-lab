@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>YUYE LAB · 裕野设计实验室</title>
+  <meta name="description" content="裕野的独立设计与视觉实验空间：色彩档案、汉字排版、暗房网点、声形海报、风场与几何构成。" />
+  <link rel="icon" href="./yuye.jpeg" />
+  <script>
+    try {
+      const m = localStorage.getItem('yuyeLabMode');
+      if (m === 'dark' || (!m && matchMedia('(prefers-color-scheme:dark)').matches)) {
+        document.documentElement.dataset.mode = 'dark';
+      }
+      if (localStorage.getItem('yuyeLabGrid') === '1') {
+        document.documentElement.classList.add('show-grid');
+      }
+    } catch {}
+  </script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

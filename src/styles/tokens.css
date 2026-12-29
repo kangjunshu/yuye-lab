@@ -1,0 +1,159 @@
+@font-face {
+  font-family: "Tall";
+  src: url("../fonts/tall.woff") format("woff");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM";
+  src: url("../fonts/dm-sans.woff") format("woff");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("../fonts/plex-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("../fonts/plex-450.woff2") format("woff2");
+  font-weight: 450;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("../fonts/plex-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("../fonts/plex-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Yuye Text SC";
+  src: url("../fonts/plex-sc-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Yuye Text SC";
+  src: url("../fonts/plex-sc-450.woff2") format("woff2");
+  font-weight: 450;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Yuye Text SC";
+  src: url("../fonts/plex-sc-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Yuye Text SC";
+  src: url("../fonts/plex-sc-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+:root {
+  /* Warm rice-paper ground & low-saturation deep-blue brand */
+  --paper: #F7F5F0;
+  --paper-card: #FCFBF8;
+  --paper-tint: #EFECE4;
+  --ink: #16191E;
+  --ink-soft: #3C424B;
+  --muted: #646B74;
+  --rule: rgba(22, 25, 30, 0.11);
+  --rule-strong: rgba(22, 25, 30, 0.24);
+  --brand: #1F4068;
+  --brand-soft: rgba(31, 64, 104, 0.08);
+  --dot: hsl(207 90% 54%);
+  --dot-glow: hsla(207, 90%, 54%, 0.34);
+
+  /* Typography */
+  --font-brand: "Tall", "DM", sans-serif;
+  --font-num: "DM", "IBM Plex Sans", monospace;
+  --font-sans: "IBM Plex Sans", "Yuye Text SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "PMingLiU", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  /* Swiss Grid & Layout */
+  --col: clamp(310px, 89vw, 1380px);
+  --gutter: clamp(16px, 2vw, 28px);
+  --header-h: 72px;
+  --radius: 2px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  color-scheme: light;
+}
+
+:root[data-mode="dark"] {
+  --paper: #111316;
+  --paper-card: #171A1E;
+  --paper-tint: #1E2228;
+  --ink: #EAE7DF;
+  --ink-soft: #C2C5CA;
+  --muted: #8E959F;
+  --rule: rgba(234, 231, 223, 0.11);
+  --rule-strong: rgba(234, 231, 223, 0.24);
+  --brand: #7FA8D9;
+  --brand-soft: rgba(127, 168, 217, 0.12);
+  color-scheme: dark;
+}
+
+/* Subtle paper grain overlay */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+}
+:root[data-mode="dark"] body::before {
+  opacity: 0.04;
+}
+
+/* Toggleable 12-column Swiss Grid overlay */
+.swiss-grid-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  pointer-events: none;
+}
+html.show-grid .swiss-grid-overlay {
+  display: flex;
+  justify-content: center;
+}
+.swiss-grid-overlay-inner {
+  width: var(--col);
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--gutter);
+}
+.swiss-grid-overlay-inner i {
+  display: block;
+  height: 100%;
+  background: rgba(31, 64, 104, 0.045);
+  border-inline: 1px solid rgba(31, 64, 104, 0.14);
+}
+:root[data-mode="dark"] .swiss-grid-overlay-inner i {
+  background: rgba(127, 168, 217, 0.045);
+  border-inline: 1px solid rgba(127, 168, 217, 0.14);
+}
+@media (max-width: 768px) {
+  .swiss-grid-overlay-inner {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .swiss-grid-overlay-inner i:nth-child(n + 5) {
+    display: none;
+  }
+}
