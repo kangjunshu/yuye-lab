@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Plus, Trash2, Upload } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Download, Plus, Trash2, Upload } from 'lucide-react'
+import exifr from 'exifr'
 import { ensureLabSeeded, labDb, SEED_DIARY_FRAMES, type DiaryFrameRecord } from '../db/labDb'
 import { useLab } from '../state/labStore'
-import { readFileAsDataUrl } from '../utils/export'
+import { exportElementPng, readFileAsDataUrl } from '../utils/export'
 import { StudioShell } from '../components/StudioShell'
 import { Switch } from '../components/ui/Switch'
 
@@ -23,6 +24,7 @@ export function FramesLab() {
   const [location, setLocation] = useState('北海')
   const [note, setNote] = useState('')
   const [image, setImage] = useState('./samples/0.webp')
+  const wallRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     ensureLabSeeded().then(async () => {
@@ -32,6 +34,25 @@ export function FramesLab() {
       } catch {}
     })
   }, [])
+
+  const handlePhotoUpload = async (file: File) => {
+    setImage(await readFileAsDataUrl(file, 1000))
+    try {
+      const meta = await exifr.parse(file, ['DateTimeOriginal', 'Model', 'FocalLength', 'FNumber'])
+      if (meta?.DateTimeOriginal instanceof Date) {
+        setDate(meta.DateTimeOriginal.toISOString().slice(0, 10).replace(/-/g, '.'))
+      }
+      if (meta?.Model || meta?.FocalLength) {
+        const spec = [meta.Model, meta.FocalLength ? `${Math.round(meta.FocalLength)}mm` : '', meta.FNumber ? `f/${Number(meta.FNumber).toFixed(1)}` : '']
+          .filter(Boolean)
+          .join(' · ')
+        if (spec) {
+          setNote(prev => prev.trim() ? prev : spec)
+          notify(`已读取 EXIF：${spec}`)
+        }
+      }
+    } catch {}
+  }
 
   const addFrame = async () => {
     if (!note.trim()) {
@@ -61,6 +82,12 @@ export function FramesLab() {
     setFrames(prev => prev.filter(f => f.id !== id))
   }
 
+  const exportSheet = async () => {
+    if (!wallRef.current) return
+    await exportElementPng(wallRef.current, `yuye-frames-${view}.png`, 2)
+    notify('已导出印样拼图 PNG')
+  }
+
   return (
     <StudioShell
       id="frames"
@@ -85,18 +112,22 @@ export function FramesLab() {
             </div>
           </div>
           <Switch label="三分构图辅助线" checked={showThirds} onCheckedChange={setShowThirds} />
+          <button type="button" className="lab-btn" onClick={() => void exportSheet()}>
+            <Download className="icon" style={{ width: 16, height: 16 }} />
+            导出当前印样拼图 PNG
+          </button>
 
           <div style={{ borderTop: '1px solid var(--border)', paddingTop: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
             <span className="ctrl-label" style={{ fontWeight: 500, color: 'var(--ink)' }}>新增一帧</span>
             <label className="file-label">
               <Upload className="icon" style={{ width: 16, height: 16 }} />
-              选择本地照片
+              选择本地照片（读取日期/EXIF）
               <input
                 type="file"
                 accept="image/*"
-                onChange={async e => {
+                onChange={e => {
                   const f = e.target.files?.[0]
-                  if (f) setImage(await readFileAsDataUrl(f, 1000))
+                  if (f) void handlePhotoUpload(f)
                 }}
               />
             </label>
@@ -119,10 +150,10 @@ export function FramesLab() {
           </div>
         </>
       }
-      guide={<p>将日常照片连同日期与短注储存在浏览器本地 IndexedDB 中。可通过画幅比例切换（4:3 / 3:2 / 16:9 / 2.39:1）与三分构图辅助线观察影像裁切效果。</p>}
+      guide={<p>将日常照片连同日期与短注储存在本地 IndexedDB 中。上传照片自动调用 <strong>exifr</strong> 读取拍摄日期与机身参数；支持切换画幅、三分辅助线并一键导出当前印样拼图 PNG。</p>}
     >
       <div className="studio-stage is-stretch">
-        <div className={`frames-wall${view === 'contact' ? ' is-contact' : ''}`}>
+        <div ref={wallRef} className={`frames-wall${view === 'contact' ? ' is-contact' : ''}`}>
           {frames.map(f => (
             <article key={f.id} className="frame-entry">
               <div className="frame-entry-stage" style={{ aspectRatio: aspect }}>

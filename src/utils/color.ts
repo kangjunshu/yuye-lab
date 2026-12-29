@@ -1,4 +1,13 @@
-import { formatHex, oklch as toOklch, parse, wcagContrast } from 'culori'
+import {
+  filterDeficiencyDeuter,
+  filterDeficiencyProt,
+  filterDeficiencyTrit,
+  formatHex,
+  interpolate,
+  oklch as toOklch,
+  parse,
+  wcagContrast,
+} from 'culori'
 
 export interface RGB {
   r: number
@@ -17,6 +26,8 @@ export interface OKLCH {
   c: number // 0..0.37
   h: number // 0..360
 }
+
+export type CvdMode = 'none' | 'protan' | 'deutan' | 'tritan'
 
 export function normalizeHex(hex: string): string {
   const parsed = parse(hex.trim())
@@ -110,6 +121,72 @@ export function contrastRatio(hexA: string, hexB: string): number {
 
 export function readableInkOn(hex: string): string {
   return contrastRatio('#202020', hex) >= contrastRatio('#F7F6F2', hex) ? '#202020' : '#F7F6F2'
+}
+
+/** Perceptually uniform 11-step tonal scale (50–950) via culori OKLCH */
+export function generateOklchScale(hex: string): { step: number; hex: string }[] {
+  const base = hexToOklch(hex)
+  const stops: [number, number, number][] = [
+    [50, 0.97, 0.18],
+    [100, 0.93, 0.3],
+    [200, 0.86, 0.52],
+    [300, 0.77, 0.76],
+    [400, 0.66, 0.94],
+    [500, 0.56, 1.0],
+    [600, 0.47, 0.95],
+    [700, 0.39, 0.84],
+    [800, 0.31, 0.7],
+    [900, 0.24, 0.54],
+    [950, 0.16, 0.38],
+  ]
+  return stops.map(([step, l, cMul]) => ({
+    step,
+    hex: oklchToHex({ l, c: Math.min(0.28, base.c * cMul), h: base.h }),
+  }))
+}
+
+/** Color-vision deficiency simulation powered by culori */
+const protanFilter = filterDeficiencyProt(1)
+const deutanFilter = filterDeficiencyDeuter(1)
+const tritanFilter = filterDeficiencyTrit(1)
+
+export function simulateColorBlindness(hex: string, mode: CvdMode): string {
+  if (mode === 'none') return normalizeHex(hex)
+  const parsed = parse(normalizeHex(hex))
+  if (!parsed) return normalizeHex(hex)
+  const out = mode === 'protan' ? protanFilter(parsed) : mode === 'deutan' ? deutanFilter(parsed) : tritanFilter(parsed)
+  return (formatHex(out) || normalizeHex(hex)).toUpperCase()
+}
+
+export function interpolateOklchColors(stops: string[], t: number): string {
+  const fn = interpolate(stops, 'oklch')
+  return (formatHex(fn(Math.max(0, Math.min(1, t)))) || stops[0]).toUpperCase()
+}
+
+export function exportPaletteTokens(
+  palette: { name: string; code: string; colors: string[] },
+  format: 'css' | 'tailwind' | 'json'
+): string {
+  const [bg, surface, primary, accent, ink] = palette.colors
+  const scale = generateOklchScale(primary)
+  if (format === 'css') {
+    const ramp = scale.map(s => `  --primary-${s.step}: ${s.hex};`).join('\n')
+    return `/* ${palette.name} (${palette.code}) */\n:root {\n  --bg: ${bg};\n  --surface: ${surface};\n  --primary: ${primary};\n  --accent: ${accent};\n  --ink: ${ink};\n${ramp}\n}`
+  }
+  if (format === 'tailwind') {
+    const ramp = scale.map(s => `  --color-brand-${s.step}: ${s.hex};`).join('\n')
+    return `/* Tailwind v4 @theme · ${palette.name} */\n@theme {\n  --color-paper: ${bg};\n  --color-surface: ${surface};\n  --color-primary: ${primary};\n  --color-accent: ${accent};\n  --color-ink: ${ink};\n${ramp}\n}`
+  }
+  return JSON.stringify(
+    {
+      name: palette.name,
+      code: palette.code,
+      semantic: { bg, surface, primary, accent, ink },
+      primaryScale: Object.fromEntries(scale.map(s => [s.step, s.hex])),
+    },
+    null,
+    2
+  )
 }
 
 export function generateHarmonyPalette(locked: (string | null)[]): string[] {

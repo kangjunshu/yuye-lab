@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { BookmarkPlus, Download } from 'lucide-react'
+import QRCode from 'qrcode'
 import { ensureLabSeeded, labDb, SEED_BOOKS, type FictionalBookRecord } from '../db/labDb'
 import { useLab } from '../state/labStore'
 import { exportElementPng } from '../utils/export'
 import { PaletteSyncBar, StudioShell } from '../components/StudioShell'
+import { Switch } from '../components/ui/Switch'
 
 type CoverLayout = 'swiss' | 'iwanami' | 'vertical' | 'bauhaus' | 'minimal'
 
@@ -108,9 +110,20 @@ export function PrefaceLab() {
   const [series, setSeries] = useState('海岸文库 01')
   const [edition, setEdition] = useState('初版 · 2026')
   const [layout, setLayout] = useState<CoverLayout>('swiss')
+  const [showQr, setShowQr] = useState(false)
+  const [qrUrl, setQrUrl] = useState('')
   const [colors, setColors] = useState<[string, string, string, string, string]>([...activePalette.colors])
   const [books, setBooks] = useState<FictionalBookRecord[]>(SEED_BOOKS)
   const coverRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!showQr) return
+    let alive = true
+    QRCode.toDataURL('https://kangjunshu.github.io/yuye-lab/#/preface', { width: 108, margin: 1 })
+      .then(url => { if (alive) setQrUrl(url) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [showQr, title])
 
   useEffect(() => {
     ensureLabSeeded().then(async () => {
@@ -202,6 +215,7 @@ export function PrefaceLab() {
               <label className="ctrl-label" htmlFor="bk-edition">版次</label>
               <input id="bk-edition" className="ctrl-input" value={edition} onChange={e => setEdition(e.target.value)} />
             </div>
+            <Switch label="附封面藏书二维码 (qrcode)" checked={showQr} onCheckedChange={setShowQr} />
             <div className="btn-row">
               <button type="button" className="lab-btn is-primary" onClick={() => void exportCover()}>
                 <Download className="icon" style={{ width: 16, height: 16 }} />
@@ -219,7 +233,7 @@ export function PrefaceLab() {
     >
       {tab === 'studio' ? (
         <div className="studio-stage is-neutral">
-          <div ref={coverRef} style={{ width: '100%', maxWidth: 400 }}>
+          <div ref={coverRef} style={{ position: 'relative', width: '100%', maxWidth: 400 }}>
             <BookCoverArt
               title={title}
               author={author}
@@ -228,6 +242,13 @@ export function PrefaceLab() {
               layout={layout}
               colors={colors}
             />
+            {showQr && qrUrl && (
+              <img
+                src={qrUrl}
+                alt="藏书二维码"
+                style={{ position: 'absolute', right: 18, bottom: 18, width: 52, height: 52, borderRadius: 6, background: '#fff', padding: 3, boxShadow: '0 4px 12px rgba(0,0,0,0.2)' }}
+              />
+            )}
           </div>
         </div>
       ) : (

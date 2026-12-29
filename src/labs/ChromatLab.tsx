@@ -1,16 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { Copy, Download, Heart, Lock, RefreshCw, Trash2, Unlock, Upload } from 'lucide-react'
+import { Vibrant } from 'node-vibrant/browser'
 import { COLOR_ROLES, type LabPalette } from '../data/palettes'
 import { SAMPLE_PHOTOS } from '../registry'
 import { useLab } from '../state/labStore'
 import {
   contrastRatio,
+  exportPaletteTokens,
   extractColorsFromImageData,
   generateHarmonyPalette,
+  generateOklchScale,
   hexToOklch,
   hexToOklchString,
   oklchToHex,
   readableInkOn,
+  simulateColorBlindness,
+  type CvdMode,
 } from '../utils/color'
 import { downloadCanvasPng, loadImage, readFileAsDataUrl } from '../utils/export'
 import { StudioShell } from '../components/StudioShell'
@@ -18,6 +23,11 @@ import { Slider } from '../components/ui/Slider'
 import { ColorPickerPopover } from '../components/ui/ColorPickerPopover'
 
 type Tab = 'archive' | 'generate' | 'extract' | 'preview' | 'poster'
+
+interface SemanticSwatch {
+  role: string
+  hex: string
+}
 
 export function ChromatLab() {
   const {
@@ -43,15 +53,17 @@ export function ChromatLab() {
   const [posterLayout, setPosterLayout] = useState<'swiss' | 'specimen' | 'horizon'>('swiss')
   const [extractSrc, setExtractSrc] = useState(SAMPLE_PHOTOS[0].src)
   const [extracted, setExtracted] = useState<string[]>([...activePalette.colors])
+  const [vibrantSwatches, setVibrantSwatches] = useState<SemanticSwatch[]>([])
+  const [cvd, setCvd] = useState<CvdMode>('none')
   const posterRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     setEditColors([...activePalette.colors])
   }, [activePalette])
 
-  const copyHex = (hex: string) => {
-    void navigator.clipboard?.writeText(hex)
-    notify(`已复制 ${hex}`)
+  const copyText = (text: string, label?: string) => {
+    void navigator.clipboard?.writeText(text)
+    notify(label || `已复制 ${text}`)
   }
 
   const doRandom = () => {
@@ -86,6 +98,26 @@ export function ChromatLab() {
     } catch {
       notify('图片读取失败')
     }
+
+    try {
+      const pal = await Vibrant.from(src).getPalette()
+      const semanticOrder: [string, keyof typeof pal][] = [
+        ['Vibrant', 'Vibrant'],
+        ['LightVibrant', 'LightVibrant'],
+        ['DarkVibrant', 'DarkVibrant'],
+        ['Muted', 'Muted'],
+        ['LightMuted', 'LightMuted'],
+        ['DarkMuted', 'DarkMuted'],
+      ]
+      const list: SemanticSwatch[] = []
+      for (const [role, k] of semanticOrder) {
+        const sw = pal[k]
+        if (sw?.hex) list.push({ role, hex: sw.hex.toUpperCase() })
+      }
+      setVibrantSwatches(list)
+    } catch {
+      setVibrantSwatches([])
+    }
   }
 
   useEffect(() => {
@@ -104,6 +136,19 @@ export function ChromatLab() {
     }
     saveCustomPalette(p)
     notify(`已收藏「${p.name}」`)
+  }
+
+  const adoptVibrantPalette = () => {
+    if (vibrantSwatches.length === 0) return
+    const pick = (role: string, fallback: string) => vibrantSwatches.find(s => s.role === role)?.hex || fallback
+    const combo = [
+      pick('LightMuted', extracted[0] || '#F4F2EE'),
+      pick('Muted', extracted[1] || '#CFD9E0'),
+      pick('Vibrant', extracted[2] || '#244A6E'),
+      pick('LightVibrant', extracted[3] || '#D18C6D'),
+      pick('DarkMuted', extracted[4] || '#18212B'),
+    ]
+    savePalette(combo, customName || '语义取色', '由 node-vibrant 语义聚类提取。')
   }
 
   useEffect(() => {
@@ -187,6 +232,7 @@ export function ChromatLab() {
   const displayList = filterFav ? allPalettes.filter(p => favorites.includes(p.id)) : allPalettes
   const selOklch = hexToOklch(editColors[selectedIdx] || '#1F4A73')
   const isFav = favorites.includes(activePalette.id)
+  const primaryScale = generateOklchScale(activePalette.colors[2])
 
   const generateControls = (
     <>
@@ -264,7 +310,7 @@ export function ChromatLab() {
       onTabChange={t => setTab(t as Tab)}
       guide={
         <p>
-          色谱工作区采用中性浅灰（深色模式下为中性炭灰）隔离暖色纸底，确保色彩判断准确。点击任意色带即可复制 HEX 色值；切换到「调色生成」可基于感知均匀的 OKLCH 空间精确调节明度、彩度与色相，按空格键可锁定已定色槽位并重新生成。选定配色后会自动联动至「字间」「情绪印刷厂」「文字的天气」等实验。
+          现已集成 <strong>node-vibrant</strong> 语义取色、<strong>culori</strong> 色盲模拟（Protan/Deutan/Tritan）及 <code>50–950</code> OKLCH 感知均匀色阶，并支持一键导出 CSS Variables、Tailwind v4 <code>@theme</code> 与 JSON Design Tokens。
         </p>
       }
     >
@@ -273,14 +319,15 @@ export function ChromatLab() {
         <div className="chromat-hero">
           <div className="chromat-bars">
             {activePalette.colors.map((c, i) => {
-              const ink = readableInkOn(c)
+              const shown = simulateColorBlindness(c, cvd)
+              const ink = readableInkOn(shown)
               return (
                 <button
                   key={`${c}-${i}`}
                   type="button"
                   className="chromat-bar"
-                  style={{ background: c, color: ink }}
-                  onClick={() => copyHex(c)}
+                  style={{ background: shown, color: ink }}
+                  onClick={() => copyText(c)}
                 >
                   <span className="role">{COLOR_ROLES[i]}</span>
                   <div>
@@ -295,7 +342,7 @@ export function ChromatLab() {
           <div className="chromat-meta">
             <div>
               <div className="chromat-code">
-                {activePalette.code} · {activePalette.category}
+                {activePalette.code} · {activePalette.category}{cvd !== 'none' ? ` · 模拟 ${cvd}` : ''}
               </div>
               <h2>{activePalette.name}</h2>
               <p>{activePalette.note}</p>
@@ -313,10 +360,7 @@ export function ChromatLab() {
               <button
                 type="button"
                 className="lab-btn"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(activePalette.colors.join(', '))
-                  notify('已复制 5 个色值')
-                }}
+                onClick={() => copyText(activePalette.colors.join(', '), '已复制 5 个色值')}
               >
                 <Copy className="icon" style={{ width: 16, height: 16 }} />
                 复制整组
@@ -325,6 +369,25 @@ export function ChromatLab() {
                 用于情绪印刷
               </button>
             </div>
+          </div>
+
+          {/* Token Export Bar */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 14, borderTop: '1px solid var(--line)', alignItems: 'center' }}>
+            <span style={{ fontSize: 13, color: 'var(--muted)', marginRight: 6 }}>一键导出 Design Tokens</span>
+            {([
+              ['css', 'CSS Variables'],
+              ['tailwind', 'Tailwind @theme'],
+              ['json', 'JSON Tokens'],
+            ] as const).map(([fmt, label]) => (
+              <button
+                key={fmt}
+                type="button"
+                className="seg-btn"
+                onClick={() => copyText(exportPaletteTokens(activePalette, fmt), `已复制 ${label}`)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
       </section>
@@ -439,20 +502,52 @@ export function ChromatLab() {
         <div className="studio-layout">
           <div className="studio-stage is-stretch">
             <div className="canvas-frame">
-              <img src={extractSrc} alt="取色源图" style={{ width: '100%', maxHeight: 460, objectFit: 'cover', display: 'block' }} />
+              <img src={extractSrc} alt="取色源图" style={{ width: '100%', maxHeight: 420, objectFit: 'cover', display: 'block' }} />
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', minHeight: 96, borderRadius: 12, overflow: 'hidden' }}>
-              {extracted.map((c, i) => (
-                <button
-                  key={`${c}-${i}`}
-                  type="button"
-                  style={{ background: c, color: readableInkOn(c), fontSize: 13, fontFamily: 'var(--font-mono)', display: 'grid', placeItems: 'center', minHeight: 56 }}
-                  onClick={() => copyHex(c)}
-                >
-                  {c}
-                </button>
-              ))}
+
+            <div>
+              <div className="ctrl-label" style={{ marginBottom: 8 }}>K-Means 主色聚类（点击复制）</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', minHeight: 82, borderRadius: 12, overflow: 'hidden' }}>
+                {extracted.map((c, i) => (
+                  <button
+                    key={`${c}-${i}`}
+                    type="button"
+                    style={{ background: c, color: readableInkOn(c), fontSize: 13, fontFamily: 'var(--font-mono)', display: 'grid', placeItems: 'center', minHeight: 56 }}
+                    onClick={() => copyText(c)}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
             </div>
+
+            {vibrantSwatches.length > 0 && (
+              <div>
+                <div className="ctrl-label" style={{ marginBottom: 8 }}>node-vibrant 语义提取（Vibrant / Muted）</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10 }}>
+                  {vibrantSwatches.map(sw => (
+                    <button
+                      key={sw.role}
+                      type="button"
+                      style={{
+                        background: sw.hex,
+                        color: readableInkOn(sw.hex),
+                        padding: '14px 12px',
+                        borderRadius: 12,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 6,
+                        textAlign: 'left',
+                      }}
+                      onClick={() => copyText(sw.hex)}
+                    >
+                      <span style={{ fontSize: 12, opacity: 0.86 }}>{sw.role}</span>
+                      <span className="mono" style={{ fontSize: 13, fontWeight: 500 }}>{sw.hex}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
           <aside className="studio-controls-desktop">
             <div className="ctrl-group">
@@ -492,65 +587,106 @@ export function ChromatLab() {
             <button
               type="button"
               className="lab-btn is-primary"
+              onClick={adoptVibrantPalette}
+            >
+              采用语义色板
+            </button>
+            <button
+              type="button"
+              className="lab-btn"
               onClick={() => savePalette(extracted, customName, '从摄影作品中提取的五色关系。')}
             >
-              保存并设为当前配色
+              保存 K-Means 五色
             </button>
           </aside>
         </div>
       )}
 
       {tab === 'preview' && (() => {
-        const [bg, surface, primary, accent, ink] = activePalette.colors
-        const ratio = contrastRatio(ink, bg).toFixed(2)
-        const pRatio = contrastRatio(primary, bg).toFixed(2)
+        const [bg, surface, primary, accent, ink] = activePalette.colors.map(c => simulateColorBlindness(c, cvd))
+        const ratio = contrastRatio(activePalette.colors[4], activePalette.colors[0]).toFixed(2)
+        const pRatio = contrastRatio(activePalette.colors[2], activePalette.colors[0]).toFixed(2)
         return (
-          <div style={{ padding: '24px 0', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 32 }}>
-            <article style={{ background: bg, color: ink, borderRadius: 19, padding: 36, display: 'flex', flexDirection: 'column', gap: 20, border: `1px solid ${ink}18` }}>
-              <div className="num" style={{ fontSize: 13.5, color: primary }}>
-                {activePalette.code} · 刊物版式预览
-              </div>
-              <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 36, lineHeight: 1.25 }}>
-                {activePalette.name}
-              </h3>
-              <p style={{ fontSize: 17, lineHeight: 1.88, opacity: 0.88 }}>
-                {activePalette.note} 好的色彩关系并非堆砌高饱和度，而是在克制的纸底之上，留出让眼睛停顿与呼吸的余地。
-              </p>
-              <div style={{ display: 'flex', gap: 12, marginTop: 'auto' }}>
-                <span style={{ padding: '10px 20px', background: primary, color: readableInkOn(primary), fontSize: 15 }}>主操作按钮</span>
-                <span style={{ padding: '10px 20px', background: accent, color: readableInkOn(accent), fontSize: 15 }}>强调标注</span>
-              </div>
-            </article>
+          <div style={{ padding: '20px 0', display: 'flex', flexDirection: 'column', gap: 24 }}>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+              <span style={{ fontSize: 14, color: 'var(--muted)', marginRight: 4 }}>色觉无障碍模拟（culori）</span>
+              {([
+                ['none', '正常视觉'],
+                ['protan', '红色盲 Protan'],
+                ['deutan', '绿色盲 Deutan'],
+                ['tritan', '蓝黄色盲 Tritan'],
+              ] as const).map(([m, label]) => (
+                <button key={m} type="button" className={`seg-btn${cvd === m ? ' is-active' : ''}`} onClick={() => setCvd(m)}>
+                  {label}
+                </button>
+              ))}
+            </div>
 
-            <div style={{ background: surface, color: ink, borderRadius: 19, padding: 36, display: 'flex', flexDirection: 'column', gap: 20, border: `1px solid ${ink}18` }}>
-              <div style={{ fontSize: 15, fontWeight: 500 }}>WCAG 对比度校验</div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderBottom: `1px solid ${ink}22`, paddingBottom: 14 }}>
-                <span style={{ fontSize: 16 }}>墨色 / 底纸</span>
-                <strong className="num" style={{ fontSize: 32 }}>{ratio} : 1</strong>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 28 }}>
+              <article style={{ background: bg, color: ink, borderRadius: 19, padding: 36, display: 'flex', flexDirection: 'column', gap: 20, border: `1px solid ${ink}18` }}>
+                <div className="num" style={{ fontSize: 13.5, color: primary }}>
+                  {activePalette.code} · 刊物版式预览
+                </div>
+                <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 36, lineHeight: 1.25 }}>
+                  {activePalette.name}
+                </h3>
+                <p style={{ fontSize: 17, lineHeight: 1.88, opacity: 0.88 }}>
+                  {activePalette.note} 好的色彩关系并非堆砌高饱和度，而是在克制的纸底之上，留出让眼睛停顿与呼吸的余地。
+                </p>
+                <div style={{ display: 'flex', gap: 12, marginTop: 'auto' }}>
+                  <span style={{ padding: '10px 20px', background: primary, color: readableInkOn(primary), fontSize: 15, borderRadius: 8 }}>主操作按钮</span>
+                  <span style={{ padding: '10px 20px', background: accent, color: readableInkOn(accent), fontSize: 15, borderRadius: 8 }}>强调标注</span>
+                </div>
+              </article>
+
+              <div style={{ background: surface, color: ink, borderRadius: 19, padding: 36, display: 'flex', flexDirection: 'column', gap: 20, border: `1px solid ${ink}18` }}>
+                <div style={{ fontSize: 15, fontWeight: 500 }}>WCAG 对比度校验</div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderBottom: `1px solid ${ink}22`, paddingBottom: 14 }}>
+                  <span style={{ fontSize: 16 }}>墨色 / 底纸</span>
+                  <strong className="num" style={{ fontSize: 32 }}>{ratio} : 1</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderBottom: `1px solid ${ink}22`, paddingBottom: 14 }}>
+                  <span style={{ fontSize: 16 }}>主色 / 底纸</span>
+                  <strong className="num" style={{ fontSize: 32 }}>{pRatio} : 1</strong>
+                </div>
+                <p style={{ fontSize: 15.5, lineHeight: 1.75, opacity: 0.85 }}>
+                  {parseFloat(ratio) >= 7
+                    ? '正文对比度达到 AAA 标准，适合长篇阅读。'
+                    : parseFloat(ratio) >= 4.5
+                    ? '正文对比度达到 AA 标准，日常清晰易读。'
+                    : '对比度偏低，建议加深墨色或提亮底纸。'}
+                </p>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderBottom: `1px solid ${ink}22`, paddingBottom: 14 }}>
-                <span style={{ fontSize: 16 }}>主色 / 底纸</span>
-                <strong className="num" style={{ fontSize: 32 }}>{pRatio} : 1</strong>
+            </div>
+
+            {/* 11-step OKLCH tonal ramp */}
+            <div style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 19, padding: 22 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 14 }}>
+                <strong style={{ fontSize: 16, fontWeight: 500 }}>主色 50–950 OKLCH 感知均匀色阶（点击复制）</strong>
+                <span className="mono" style={{ fontSize: 13, color: 'var(--muted)' }}>{activePalette.colors[2]}</span>
               </div>
-              <p style={{ fontSize: 15.5, lineHeight: 1.75, opacity: 0.85 }}>
-                {parseFloat(ratio) >= 7
-                  ? '正文对比度达到 AAA 标准，适合长篇阅读。'
-                  : parseFloat(ratio) >= 4.5
-                  ? '正文对比度达到 AA 标准，日常清晰易读。'
-                  : '对比度偏低，建议加深墨色或提亮底纸。'}
-              </p>
-              <button
-                type="button"
-                className="lab-btn"
-                style={{ width: 'fit-content', marginTop: 'auto', background: bg, color: ink, borderColor: `${ink}38` }}
-                onClick={() => {
-                  const css = `:root {\n  --bg: ${bg};\n  --surface: ${surface};\n  --primary: ${primary};\n  --accent: ${accent};\n  --ink: ${ink};\n}`
-                  void navigator.clipboard?.writeText(css)
-                  notify('已复制 CSS 变量')
-                }}
-              >
-                复制 CSS 变量
-              </button>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(76px, 1fr))', gap: 6 }}>
+                {primaryScale.map(s => (
+                  <button
+                    key={s.step}
+                    type="button"
+                    style={{
+                      background: s.hex,
+                      color: readableInkOn(s.hex),
+                      borderRadius: 10,
+                      padding: '16px 8px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 4,
+                    }}
+                    onClick={() => copyText(s.hex)}
+                  >
+                    <span className="num" style={{ fontSize: 12, fontWeight: 600 }}>{s.step}</span>
+                    <span className="mono" style={{ fontSize: 12, opacity: 0.88 }}>{s.hex}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )

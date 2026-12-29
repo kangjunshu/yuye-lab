@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Download, Mic, Pause, Play, Upload } from 'lucide-react'
+import { Download, Mic, Pause, Play, Upload, Video } from 'lucide-react'
+import * as Tone from 'tone'
+import WaveSurfer from 'wavesurfer.js'
 import { useLab } from '../state/labStore'
-import { downloadCanvasPng } from '../utils/export'
+import { downloadCanvasPng, recordCanvasClip, supportsCanvasVideoRecording } from '../utils/export'
 import { PaletteSyncBar, StudioShell } from '../components/StudioShell'
 import { Switch } from '../components/ui/Switch'
 
@@ -13,49 +15,71 @@ export function SoundformLab() {
   const [title, setTitle] = useState('海岸谐波 09')
   const [playing, setPlaying] = useState(false)
   const [frozen, setFrozen] = useState(false)
+  const [recording, setRecording] = useState(false)
+  const [hasFile, setHasFile] = useState(false)
+  const [fileTime, setFileTime] = useState('0:00 / 0:00')
   const [colors, setColors] = useState<[string, string, string, string, string]>([...activePalette.colors])
+
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const waveWrapRef = useRef<HTMLDivElement>(null)
+  const wsRef = useRef<WaveSurfer | null>(null)
+  const wsUrlRef = useRef<string | null>(null)
   const analyserRef = useRef<AnalyserNode | null>(null)
+  const toneAnalyserRef = useRef<Tone.Analyser | null>(null)
+  const toneRef = useRef<{ synth: Tone.PolySynth; rev: Tone.Reverb; timer: number | null } | null>(null)
   const ctxRef = useRef<AudioContext | null>(null)
-  const audioElRef = useRef<HTMLAudioElement | null>(null)
-  const synthRef = useRef<OscillatorNode[]>([])
+  const sourceMapRef = useRef<WeakMap<HTMLMediaElement, MediaElementAudioSourceNode>>(new WeakMap())
+
+  const fmtTime = (sec: number) => {
+    const s = Math.max(0, Math.floor(sec || 0))
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+  }
+
+  const stopSynthAndMic = () => {
+    if (toneRef.current) {
+      if (toneRef.current.timer !== null) window.clearInterval(toneRef.current.timer)
+      try {
+        toneRef.current.synth.releaseAll()
+        toneRef.current.synth.dispose()
+        toneRef.current.rev.dispose()
+      } catch {}
+      toneRef.current = null
+    }
+    if (toneAnalyserRef.current) {
+      try { toneAnalyserRef.current.dispose() } catch {}
+      toneAnalyserRef.current = null
+    }
+  }
 
   const stopAll = () => {
-    synthRef.current.forEach(o => { try { o.stop() } catch {} })
-    synthRef.current = []
-    audioElRef.current?.pause()
+    stopSynthAndMic()
+    wsRef.current?.pause()
     setPlaying(false)
   }
 
-  const startSynth = () => {
+  const startSynth = async () => {
     stopAll()
-    const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-    const ac = ctxRef.current || new AC()
-    ctxRef.current = ac
-    const an = ac.createAnalyser()
-    an.fftSize = 256
-    const master = ac.createGain()
-    master.gain.value = 0.08
-    an.connect(master)
-    master.connect(ac.destination)
-    const freqs = [130.81, 196.0, 261.63, 329.63]
-    synthRef.current = freqs.map((f, i) => {
-      const osc = ac.createOscillator()
-      osc.type = i % 2 === 0 ? 'sine' : 'triangle'
-      osc.frequency.value = f
-      const lfo = ac.createOscillator()
-      const lg = ac.createGain()
-      lfo.frequency.value = 0.12 + i * 0.07
-      lg.gain.value = 1.8
-      lfo.connect(lg)
-      lg.connect(osc.frequency)
-      lfo.start()
-      osc.connect(an)
-      osc.start()
-      return osc
+    await Tone.start()
+    const rev = new Tone.Reverb({ decay: 4.2, wet: 0.48 })
+    const fft = new Tone.Analyser('fft', 128)
+    const synth = new Tone.PolySynth(Tone.Synth, {
+      oscillator: { type: 'triangle' },
+      envelope: { attack: 0.4, decay: 0.8, sustain: 0.4, release: 2.2 },
     })
-    analyserRef.current = an
-    void ac.resume()
+    synth.volume.value = -10
+    synth.chain(rev, fft, Tone.getDestination())
+
+    const arp = [['C3', 'G3', 'B3', 'E4'], ['A2', 'E3', 'G3', 'C4'], ['F2', 'C3', 'E3', 'A3'], ['G2', 'D3', 'F3', 'B3']]
+    let idx = 0
+    const hit = () => {
+      synth.triggerAttackRelease(arp[idx % arp.length], '2n')
+      idx++
+    }
+    hit()
+    const timer = window.setInterval(hit, 2400)
+    toneRef.current = { synth, rev, timer }
+    toneAnalyserRef.current = fft
+    analyserRef.current = null
     setPlaying(true)
     setFrozen(false)
   }
@@ -78,26 +102,76 @@ export function SoundformLab() {
     }
   }
 
-  const startFile = (file: File) => {
+  const loadAudioFile = (file: File) => {
     stopAll()
+    if (wsRef.current) {
+      wsRef.current.destroy()
+      wsRef.current = null
+    }
+    if (wsUrlRef.current) {
+      URL.revokeObjectURL(wsUrlRef.current)
+    }
     const url = URL.createObjectURL(file)
-    const el = new Audio(url)
-    audioElRef.current = el
-    const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-    const ac = ctxRef.current || new AC()
-    ctxRef.current = ac
-    const an = ac.createAnalyser()
-    an.fftSize = 256
-    const src = ac.createMediaElementSource(el)
-    src.connect(an)
-    an.connect(ac.destination)
-    analyserRef.current = an
-    void el.play()
-    setPlaying(true)
-    setFrozen(false)
+    wsUrlRef.current = url
+    setHasFile(true)
+    setTitle(file.name.replace(/\.[^.]+$/, '').slice(0, 24))
+
+    window.setTimeout(() => {
+      if (!waveWrapRef.current) return
+      const ws = WaveSurfer.create({
+        container: waveWrapRef.current,
+        waveColor: 'rgba(130, 175, 220, 0.45)',
+        progressColor: '#38A5FF',
+        cursorColor: '#72E5FF',
+        height: 76,
+        barWidth: 2,
+        barGap: 2,
+        barRadius: 2,
+        url,
+      })
+      wsRef.current = ws
+
+      ws.on('ready', () => {
+        setFileTime(`0:00 / ${fmtTime(ws.getDuration())}`)
+        try {
+          const el = ws.getMediaElement()
+          if (el) {
+            const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+            const ac = ctxRef.current || new AC()
+            ctxRef.current = ac
+            const an = ac.createAnalyser()
+            an.fftSize = 256
+            let srcNode = sourceMapRef.current.get(el)
+            if (!srcNode) {
+              srcNode = ac.createMediaElementSource(el)
+              sourceMapRef.current.set(el, srcNode)
+            }
+            srcNode.connect(an)
+            an.connect(ac.destination)
+            analyserRef.current = an
+          }
+        } catch {}
+        void ws.play()
+        setPlaying(true)
+        setFrozen(false)
+      })
+      ws.on('timeupdate', cur => {
+        setFileTime(`${fmtTime(cur)} / ${fmtTime(ws.getDuration())}`)
+      })
+      ws.on('play', () => setPlaying(true))
+      ws.on('pause', () => setPlaying(false))
+      ws.on('finish', () => setPlaying(false))
+    }, 60)
   }
 
-  useEffect(() => () => stopAll(), [])
+  useEffect(() => {
+    return () => {
+      stopAll()
+      wsRef.current?.destroy()
+      if (wsUrlRef.current) URL.revokeObjectURL(wsUrlRef.current)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     const c = canvasRef.current
@@ -113,7 +187,14 @@ export function SoundformLab() {
 
     const draw = () => {
       const [bg, surface, primary, accent, ink] = colors
-      if (analyserRef.current && playing && !frozen) {
+      if (toneAnalyserRef.current && playing && !frozen) {
+        const vals = toneAnalyserRef.current.getValue()
+        if (vals instanceof Float32Array) {
+          for (let i = 0; i < Math.min(128, vals.length); i++) {
+            freq[i] = Math.max(0, Math.min(255, Math.round((vals[i] + 100) * 2.55)))
+          }
+        }
+      } else if (analyserRef.current && playing && !frozen) {
         analyserRef.current.getByteFrequencyData(freq)
       } else if (!frozen) {
         for (let i = 0; i < freq.length; i++) {
@@ -203,15 +284,31 @@ export function SoundformLab() {
     }
   }
 
+  const exportClip = async () => {
+    if (!canvasRef.current || !supportsCanvasVideoRecording()) {
+      notify('当前浏览器不支持 WebM 录制')
+      return
+    }
+    setRecording(true)
+    try {
+      await recordCanvasClip(canvasRef.current, 4000, 'yuye-soundform-4s.webm')
+      notify('已导出 4s 动态视频 WebM')
+    } catch {
+      notify('视频录制失败')
+    } finally {
+      setRecording(false)
+    }
+  }
+
   return (
     <StudioShell
       id="soundform"
       variant="atelier"
-      controlsTitle="音源与版式"
+      controlsTitle="WaveSurfer 与版式"
       mobilePrimaryAction={
-        <button type="button" className="lab-btn" onClick={playing ? stopAll : startSynth}>
+        <button type="button" className="lab-btn" onClick={() => (playing ? stopAll() : void startSynth())}>
           {playing ? <Pause className="icon" style={{ width: 16, height: 16 }} /> : <Play className="icon" style={{ width: 16, height: 16 }} />}
-          {playing ? '停止' : '内置和声'}
+          {playing ? '停止' : 'Tone 和声'}
         </button>
       }
       controls={
@@ -220,9 +317,9 @@ export function SoundformLab() {
           <div className="ctrl-group">
             <span className="ctrl-label">音源（点击触发，绝不自动播放）</span>
             <div className="btn-row">
-              <button type="button" className="lab-btn is-primary" onClick={playing ? stopAll : startSynth}>
-                {playing ? <Pause className="icon" style={{ width: 16, height: 16 }} /> : <Play className="icon" style={{ width: 16, height: 16 }} />}
-                {playing ? '停止' : '内置和声'}
+              <button type="button" className="lab-btn is-primary" onClick={() => (playing && toneRef.current ? stopAll() : void startSynth())}>
+                {playing && toneRef.current ? <Pause className="icon" style={{ width: 16, height: 16 }} /> : <Play className="icon" style={{ width: 16, height: 16 }} />}
+                {playing && toneRef.current ? '停止' : 'Tone.js 和声'}
               </button>
               <button type="button" className="lab-btn" onClick={() => void startMic()}>
                 <Mic className="icon" style={{ width: 16, height: 16 }} />
@@ -230,8 +327,8 @@ export function SoundformLab() {
               </button>
               <label className="file-label">
                 <Upload className="icon" style={{ width: 16, height: 16 }} />
-                本地音频
-                <input type="file" accept="audio/*" onChange={e => { const f = e.target.files?.[0]; if (f) startFile(f) }} />
+                本地音频（WaveSurfer）
+                <input type="file" accept="audio/*" onChange={e => { const f = e.target.files?.[0]; if (f) loadAudioFile(f) }} />
               </label>
             </div>
           </div>
@@ -250,17 +347,36 @@ export function SoundformLab() {
             <input id="sf-title" className="ctrl-input" value={title} onChange={e => setTitle(e.target.value)} />
           </div>
           <Switch label="定格当前帧" checked={frozen} onCheckedChange={setFrozen} />
-          <button type="button" className="lab-btn is-primary" onClick={exportPoster}>
-            <Download className="icon" style={{ width: 16, height: 16 }} />
-            导出 1200×1600 PNG
-          </button>
+          <div className="btn-row">
+            <button type="button" className="lab-btn is-primary" onClick={exportPoster}>
+              <Download className="icon" style={{ width: 16, height: 16 }} />
+              导出 PNG
+            </button>
+            <button type="button" className="lab-btn" disabled={recording} onClick={() => void exportClip()}>
+              <Video className="icon" style={{ width: 16, height: 16 }} />
+              {recording ? '录制中…' : '录制 4s'}
+            </button>
+          </div>
         </>
       }
-      guide={<p>通过 Web Audio API 实时读取频谱并转化为同心声环、柱阵、波带或点场海报。支持内置和声、麦克风输入及本地音频文件，所有音频均在本地处理。</p>}
+      guide={<p>内置 <strong>Tone.js</strong> 混响和声琶音与 <strong>WaveSurfer.js</strong> 交互波形播放器（上传本地 MP3/WAV/M4A 后支持点击任意位置跳转进度），支持一键导出 1200×1600 海报 PNG 与 4s 动态 WebM 短片。</p>}
     >
-      <div className="studio-stage is-neutral">
-        <div className="canvas-frame" style={{ maxWidth: 480, boxShadow: 'var(--shadow-soft)' }}>
-          <canvas ref={canvasRef} />
+      <div className="studio-stage is-stretch">
+        {hasFile && (
+          <div style={{ background: 'rgba(13,18,25,0.78)', border: '1px solid var(--line)', borderRadius: 16, padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <button type="button" className="seg-btn" onClick={() => wsRef.current?.playPause()}>
+                {playing ? '暂停波形' : '继续播放'}
+              </button>
+              <span className="num" style={{ fontSize: 13, color: 'var(--muted)' }}>{fileTime}</span>
+            </div>
+            <div ref={waveWrapRef} />
+          </div>
+        )}
+        <div className="studio-stage is-neutral">
+          <div className="canvas-frame" style={{ maxWidth: 460, boxShadow: 'var(--shadow-soft)' }}>
+            <canvas ref={canvasRef} />
+          </div>
         </div>
       </div>
     </StudioShell>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Check, Download, Share2, Shuffle, Trash2, Upload, Volume2, VolumeX } from 'lucide-react'
+import QRCode from 'qrcode'
 import type { LostCategory, LostItemRecord, SoundCue } from '../db/labDb'
 import {
   decodeSharePayload,
@@ -45,6 +46,7 @@ export function LostArchiveLab({ itemCode }: { itemCode?: string }) {
   const [fSound, setFSound] = useState<SoundCue>('sea')
   const [fImg, setFImg] = useState('./samples/0.webp')
   const [honeypot, setHoneypot] = useState('')
+  const [qrUrl, setQrUrl] = useState('')
 
   const refresh = async () => {
     const pub = await listLostItems(false)
@@ -76,6 +78,16 @@ export function LostArchiveLab({ itemCode }: { itemCode?: string }) {
     if (!itemCode || itemCode === 'share') return null
     return allItems.find(i => i.code === itemCode || i.id === itemCode) || null
   }, [allItems, itemCode, sharedExhibit])
+
+  useEffect(() => {
+    if (!activeExhibit) { setQrUrl(''); return }
+    const shareUrl = `${location.origin}${location.pathname}#/lost/${encodeURIComponent(activeExhibit.code)}`
+    let alive = true
+    QRCode.toDataURL(shareUrl, { width: 132, margin: 1, color: { dark: '#11161D', light: '#FFFFFF' } })
+      .then(url => { if (alive) setQrUrl(url) })
+      .catch(() => { if (alive) setQrUrl('') })
+    return () => { alive = false }
+  }, [activeExhibit])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -157,11 +169,26 @@ export function LostArchiveLab({ itemCode }: { itemCode?: string }) {
               <h1>{activeExhibit.title}</h1>
               <p>{activeExhibit.description}</p>
 
-              <div className="lost-detail-foot">
-                <span>
-                  归档于 <span className="num">{activeExhibit.archivedAt}</span>
-                </span>
-                <span>环境声：{SOUND_LABELS[activeExhibit.soundCue]}</span>
+              <div className="lost-detail-foot" style={{ alignItems: 'center' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <span>
+                    归档于 <span className="num">{activeExhibit.archivedAt}</span>
+                  </span>
+                  <span>环境声：{SOUND_LABELS[activeExhibit.soundCue]}</span>
+                </div>
+                {qrUrl && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <span style={{ fontSize: 12, color: 'var(--muted)', textAlign: 'right', lineHeight: 1.4 }}>
+                      扫码调阅<br />{activeExhibit.code}
+                    </span>
+                    <img
+                      src={qrUrl}
+                      alt={`${activeExhibit.code} 二维码`}
+                      className="lost-qr-img"
+                      style={{ width: 64, height: 64, borderRadius: 8, background: '#FFFFFF', padding: 3, border: '1px solid var(--line)' }}
+                    />
+                  </div>
+                )}
               </div>
             </div>
           </div>
