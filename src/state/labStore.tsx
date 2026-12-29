@@ -45,9 +45,13 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
       return PALETTES[0].id
     }
   })
-  const [mode, setMode] = useState<'light' | 'dark'>(() =>
-    document.documentElement.dataset.mode === 'dark' ? 'dark' : 'light'
-  )
+  const [mode, setMode] = useState<'light' | 'dark'>(() => {
+    try {
+      return localStorage.getItem('yuyeLabModeV3') === 'light' ? 'light' : 'dark'
+    } catch {
+      return 'dark'
+    }
+  })
   const [showGrid, setShowGrid] = useState<boolean>(() =>
     document.documentElement.classList.contains('show-grid')
   )
@@ -140,7 +144,7 @@ export function LabProvider({ children }: { children: React.ReactNode }) {
       if (next === 'dark') document.documentElement.dataset.mode = 'dark'
       else delete document.documentElement.dataset.mode
       try {
-        localStorage.setItem('yuyeLabMode', next)
+        localStorage.setItem('yuyeLabModeV3', next)
       } catch {}
       return next
     })

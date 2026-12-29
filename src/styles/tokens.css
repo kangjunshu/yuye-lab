@@ -1,34 +1,35 @@
 /* =========================================================
- * YUYE LAB — Unified Design Tokens
- * Exact visual alignment with kangjs.cc / kangjunshu.github.io
+ * YUYE LAB v3.0 — Unseen × React Bits × GSAP Design Tokens
+ * Default Dark Obsidian Studio + Smoked Glass + Light Veil
  * ========================================================= */
 
 :root {
-  /* Color Palette — Light Mode (exact homepage values) */
-  --paper: #FFFFFF;
+  /* Light Mode (optional toggle) */
+  --paper: #F3F6FA;
   --bg: var(--paper);
-  --surface: #FBFBFB;
-  --soft: #F6F7F9;
+  --surface: rgba(255, 255, 255, 0.72);
+  --surface-solid: #FFFFFF;
+  --soft: rgba(17, 22, 29, 0.055);
   --surface-subtle: var(--soft);
-  --neutral-stage: #F6F7F9;
+  --neutral-stage: rgba(244, 247, 251, 0.72);
 
-  --ink: #11161D;
-  --ink-secondary: #47505C;
-  --muted: #636C78;
+  --ink: #0F141B;
+  --ink-secondary: #3E4856;
+  --muted: #5F6B7A;
   --ink-muted: var(--muted);
 
-  --line: #121C2C14;
+  --line: rgba(15, 20, 27, 0.10);
   --border: var(--line);
-  --border-strong: #121C2C26;
+  --border-strong: rgba(15, 20, 27, 0.22);
 
-  --blue: hsl(207 90% 54%);
-  --aqua: hsl(192 98% 55%);
+  --blue: #2293F2;
+  --aqua: #2CD0FF;
   --accent: var(--blue);
   --brand: var(--blue);
-  --brand-hover: hsl(207 90% 48%);
-  --brand-soft: rgba(33, 150, 243, 0.10);
+  --brand-hover: #1180E0;
+  --brand-soft: rgba(34, 147, 242, 0.12);
   --dot: var(--blue);
-  --dot-glow: rgba(33, 150, 243, 0.34);
+  --dot-glow: rgba(56, 165, 255, 0.58);
 
   /* Backward-compatible semantic aliases */
   --paper-card: var(--surface);
@@ -37,7 +38,7 @@
   --rule: var(--line);
   --rule-strong: var(--border-strong);
 
-  /* Typography Families (exact homepage home-type.css) */
+  /* Typography Families */
   --cjk: -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   --font-brand: "Tall", "DM", sans-serif;
   --font-num: "DM", "IBM Plex Sans", monospace;
@@ -46,8 +47,8 @@
   --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 
   /* Responsive Typography Scale */
-  --text-hero: clamp(34px, 3.8vw, 52px);
-  --text-page: clamp(30px, 3.4vw, 44px);
+  --text-hero: clamp(38px, 4.8vw, 68px);
+  --text-page: clamp(30px, 3.6vw, 46px);
   --text-section: 29px;
   --text-module: 18px;
   --text-body: 16px;
@@ -57,8 +58,8 @@
   --text-meta: 13px;
 
   /* Line Heights */
-  --lh-tight: 1.24;
-  --lh-title: 1.38;
+  --lh-tight: 1.18;
+  --lh-title: 1.34;
   --lh-body: 1.75;
   --lh-reading: 1.85;
 
@@ -73,70 +74,78 @@
   --sp-16: 64px;
   --sp-24: 96px;
 
-  /* Layout Column (exact homepage + ultrawide rule) */
-  --col: min(89%, 934px);
+  /* Layout Column */
+  --col: min(90%, 1040px);
   --max-page: 1480px;
-  --max-reading: 720px;
+  --max-reading: 760px;
   --gutter: 20px;
   --header-h: 72px;
 
-  /* Shape & Radius (exact homepage rounded cards & pills) */
-  --radius-card: 17px;
-  --radius-panel: 19px;
-  --radius-media: 10px;
+  /* Shape & Radius */
+  --radius-card: 18px;
+  --radius-panel: 20px;
+  --radius-media: 12px;
   --radius-horizon: 26px;
   --radius: 12px;
   --radius-full: 999px;
 
-  --shadow-soft: 0 8px 24px -12px rgba(17, 22, 29, 0.12);
-  --shadow-float: 0 18px 48px -12px rgba(17, 22, 29, 0.18);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --shadow-soft: 0 10px 30px -14px rgba(15, 20, 27, 0.14);
+  --shadow-float: 0 22px 58px -16px rgba(15, 20, 27, 0.24);
 
   /* Motion */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 180ms;
   --dur-base: 280ms;
-  --dur-page: 360ms;
+  --dur-page: 380ms;
 
   color-scheme: light;
 }
 
 @media (min-width: 1400px) {
   :root {
-    --col: clamp(934px, calc(934px + (100vw - 1400px) * 0.68), 1480px);
+    --col: clamp(1040px, calc(1040px + (100vw - 1400px) * 0.65), 1480px);
   }
 }
 
+/* Default Dark Obsidian Creative Studio */
 :root[data-mode="dark"] {
-  --paper: #141414;
+  --paper: #050609;
   --bg: var(--paper);
-  --soft: #1D1D1E;
+  --surface: rgba(13, 16, 24, 0.66);
+  --surface-solid: #0D1017;
+  --soft: rgba(255, 255, 255, 0.055);
   --surface-subtle: var(--soft);
-  --surface: #191A1C;
-  --neutral-stage: #1B1C1E;
+  --neutral-stage: rgba(10, 12, 19, 0.66);
 
-  --ink: #EDEDEE;
-  --ink-secondary: #C5C7CC;
-  --muted: #ABABAF;
+  --ink: #F2F5FA;
+  --ink-secondary: #A9B4C4;
+  --muted: #8490A4;
   --ink-muted: var(--muted);
 
-  --line: #FFFFFF16;
+  --line: rgba(255, 255, 255, 0.11);
   --border: var(--line);
-  --border-strong: #FFFFFF28;
+  --border-strong: rgba(255, 255, 255, 0.24);
 
-  --accent: color-mix(in srgb, var(--blue), white 26%);
-  --brand: var(--accent);
-  --brand-hover: color-mix(in srgb, var(--blue), white 36%);
-  --brand-soft: rgba(33, 150, 243, 0.16);
+  --blue: #38A5FF;
+  --aqua: #4DE0FF;
+  --accent: #38A5FF;
+  --brand: #38A5FF;
+  --brand-hover: #5BB8FF;
+  --brand-soft: rgba(56, 165, 255, 0.16);
+  --dot: #38A5FF;
+  --dot-glow: rgba(56, 165, 255, 0.72);
 
-  --shadow-soft: 0 14px 36px -14px rgba(0, 0, 0, 0.52);
-  --shadow-float: 0 24px 64px -12px rgba(0, 0, 0, 0.65);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --shadow-soft: 0 18px 46px -18px rgba(0, 0, 0, 0.72);
+  --shadow-float: 0 28px 80px -16px rgba(0, 0, 0, 0.85);
 
   color-scheme: dark;
 }
 
 @media (max-width: 700px) {
   :root {
-    --col: 89%;
+    --col: 90%;
     --header-h: 64px;
     --text-section: 24px;
     --text-page: 30px;

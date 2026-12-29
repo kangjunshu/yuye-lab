@@ -1,14 +1,16 @@
 import { ArrowLeft } from 'lucide-react'
+import { EXPERIMENTS } from '../registry'
 import { useLab } from '../state/labStore'
 
 const DEPS = [
   { name: 'react / react-dom', ver: '^19.1.0', license: 'MIT', role: '界面与组件状态' },
+  { name: 'react-bits (src)', ver: '17+6', license: 'MIT / Apache', role: '17 个独立 WebGL2/Canvas 背景与 6 个交互组件' },
+  { name: 'gsap', ver: '^3.12.7', license: 'Standard', role: '页面转场、ScrollTrigger 视差与入场编排' },
+  { name: 'lenis', ver: '^1.2.3', license: 'MIT', role: '与 ScrollTrigger 同步的平滑滚动' },
   { name: '@radix-ui/react-*', ver: 'Latest', license: 'MIT', role: '无障碍滑块、开关、页签、弹层与抽屉' },
   { name: 'react-colorful', ver: 'Latest', license: 'MIT', role: '现代轻量取色器组件' },
   { name: 'culori', ver: 'Latest', license: 'MIT', role: 'OKLCH 感知均匀色彩空间与对比度计算' },
-  { name: 'vite', ver: '^7.1.0', license: 'MIT', role: '静态构建与本地预览' },
-  { name: 'gsap', ver: '^3.12.7', license: 'Standard', role: '克制的入场微动效' },
-  { name: 'lenis', ver: '^1.2.3', license: 'MIT', role: '平滑滚动（遵循减少动态偏好）' },
+  { name: 'vite', ver: '^7.1.0', license: 'MIT', role: '静态构建、按需分包与本地预览' },
   { name: 'simplex-noise', ver: '^4.0.3', license: 'MIT', role: '流场、天气与情绪噪声' },
   { name: 'd3-contour', ver: '^4.0.2', license: 'ISC', role: '情绪印刷厂真实等高线' },
   { name: 'html-to-image', ver: '^1.11.13', license: 'MIT', role: '封面、快照与展品卡 PNG 导出' },
@@ -33,18 +35,18 @@ export function ManualPage() {
         返回目录
       </a>
 
-      <h1>设计规范与维护手册</h1>
+      <h1>设计规范与 WebGL2 架构</h1>
 
       <section className="manual-section">
-        <h2>一、与个人主页统一的视觉体系</h2>
+        <h2>一、暗黑曜石工作室视觉体系（v3.0）</h2>
         <div className="manual-swatches">
           {[
-            ['主背景纸面', '#FFFFFF'],
-            ['卡片底色', '#FBFBFB'],
-            ['柔和冷灰', '#F6F7F9'],
-            ['裕野天蓝', '#1F95F2'],
-            ['深石板墨', '#11161D'],
-            ['辅助文字', '#636C78'],
+            ['曜石底空', '#050609'],
+            ['烟熏玻璃', '#0D1017'],
+            ['裕野天蓝', '#38A5FF'],
+            ['冷白主墨', '#F2F5FA'],
+            ['次级银灰', '#A9B4C4'],
+            ['弱化铭文', '#8490A4'],
           ].map(([label, hex]) => (
             <div key={label}>
               <div className="manual-swatch-block" style={{ background: hex }} />
@@ -54,15 +56,46 @@ export function ManualPage() {
           ))}
         </div>
         <p>
-          YUYE LAB 与个人主页（<code>kangjs.cc</code>）共享完全一致的设计语言：纯白底色（深色 <code>#141414</code>）、<code>#FBFBFB</code> 卡片表面、<code>#F6F7F9</code> 冷灰垫底、<code>hsl(207 90% 54%)</code> 裕野天蓝、双层渐进磨砂玻璃顶栏、圆形液态玻璃按钮、<code>16px / 17px / 19px / 26px</code> 圆角卡片与胶囊分段控件。
-        </p>
-        <p>
-          品牌标识沿用细长体 <code>Tall</code> 与右上角天蓝光点，正文与标题使用自托管 <code>IBM Plex Sans</code> 与 <code>Yuye Text SC</code>。全站正文锁定 <code>16px</code>，输入框不小于 <code>16px</code>，移动端参数自动收纳至圆角底部抽屉。
+          YUYE LAB v3.0 融合 <strong>Unseen Studio</strong> 的暗黑电影感、<strong>GSAP</strong> 入场编排与 <strong>React Bits</strong> 官方开源 WebGL2 着色器库。首页与全部 15 个实验页、规范页均拥有彼此独立的实时动态背景，并配有半透明烟熏玻璃容器与「纯享背景」模式切换。
         </p>
       </section>
 
       <section className="manual-section">
-        <h2>二、开源依赖与许可证清单</h2>
+        <h2>二、17 个独立 React Bits 着色器映射</h2>
+        <div style={{ overflowX: 'auto' }}>
+          <table className="manual-table">
+            <thead>
+              <tr>
+                <th>页面</th>
+                <th>着色器模块</th>
+                <th>主题色</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>首页（/）</td>
+                <td className="mono">Aurora</td>
+                <td className="mono" style={{ color: '#38A5FF' }}>#1F95F2 / #5227FF</td>
+              </tr>
+              {[...EXPERIMENTS].sort((a, b) => a.num.localeCompare(b.num)).map(exp => (
+                <tr key={exp.id}>
+                  <td>{exp.num} {exp.title}</td>
+                  <td className="mono">{exp.shaderName}</td>
+                  <td className="mono" style={{ color: exp.accent }}>{exp.accent}</td>
+                </tr>
+              ))}
+              <tr>
+                <td>规范手册（/manual）</td>
+                <td className="mono">Topography</td>
+                <td className="mono" style={{ color: '#38A5FF' }}>#38A5FF</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="manual-section">
+        <h2>三、开源依赖与许可证清单</h2>
         <div style={{ overflowX: 'auto' }}>
           <table className="manual-table">
             <thead>
@@ -88,12 +121,9 @@ export function ManualPage() {
       </section>
 
       <section className="manual-section">
-        <h2>三、部署与自建后端</h2>
+        <h2>四、部署与自建后端</h2>
         <p>
-          执行 <code>npm run build</code> 后将 <code>dist/</code> 上传至 Ubuntu + 宝塔站点根目录即可静态运行。因配置了相对路径 <code>base: &apos;./&apos;</code> 与 Hash 路由，同时兼容 GitHub Pages 子路径与独立域名根目录。
-        </p>
-        <p>
-          《失物招领处》默认以浏览器本地 IndexedDB 演示；如需多人匿名投稿与审核，可部署开源单文件后端 <strong>PocketBase</strong>，并配置 <code>VITE_POCKETBASE_URL</code> 重新构建。
+          所有 17 个着色器组件均通过 <code>React.lazy()</code> 独立分包，仅在进入对应页面时加载并在离开时释放 WebGL 上下文。执行 <code>npm run build</code> 后将 <code>dist/</code> 上传至 Ubuntu + 宝塔或 GitHub Pages 即可静态运行。
         </p>
       </section>
     </article>

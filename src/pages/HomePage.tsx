@@ -1,70 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
 import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { CURATION_GROUPS, EXPERIMENTS, type CurationGroupId } from '../registry'
 import { useLab } from '../state/labStore'
 import { readableInkOn } from '../utils/color'
 import { LiveCover } from '../components/LiveCovers'
+import ShinyText from '../components/reactbits/ui/ShinyText/ShinyText'
+import Magnet from '../components/reactbits/ui/Magnet/Magnet'
+import StarBorder from '../components/reactbits/ui/StarBorder/StarBorder'
+import BorderGlow from '../components/reactbits/ui/BorderGlow/BorderGlow'
+import SpotlightCard from '../components/reactbits/ui/SpotlightCard/SpotlightCard'
 
-/** Airy sky-blue glow canvas echoing kangjs.cc homepage #silk atmosphere */
-function HeroSilkGlow() {
-  const { mode } = useLab()
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const pointerRef = useRef({ x: 0.65, y: 0.42, tx: 0.65, ty: 0.42 })
-
-  useEffect(() => {
-    const c = canvasRef.current
-    if (!c) return
-    const ctx = c.getContext('2d')
-    if (!ctx) return
-    const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches
-    const W = 1200, H = 560
-    c.width = W
-    c.height = H
-    let t = 0
-    let raf = 0
-
-    const onMove = (e: PointerEvent) => {
-      pointerRef.current.tx = e.clientX / Math.max(1, window.innerWidth)
-      pointerRef.current.ty = Math.min(1, e.clientY / 600)
-    }
-    window.addEventListener('pointermove', onMove, { passive: true })
-
-    const draw = () => {
-      const p = pointerRef.current
-      p.x += (p.tx - p.x) * 0.04
-      p.y += (p.ty - p.y) * 0.04
-
-      ctx.clearRect(0, 0, W, H)
-
-      const dark = mode === 'dark'
-      const blobs = [
-        { x: W * (0.24 + p.x * 0.14) + Math.sin(t * 0.5) * 34, y: H * 0.48 + Math.cos(t * 0.4) * 20, r: 340, color: dark ? 'rgba(33,150,243,0.14)' : 'rgba(135,202,255,0.28)' },
-        { x: W * (0.68 - p.x * 0.1) + Math.cos(t * 0.42) * 40, y: H * (0.36 + p.y * 0.16), r: 380, color: dark ? 'rgba(28,208,253,0.11)' : 'rgba(165,222,255,0.26)' },
-        { x: W * 0.82 + Math.sin(t * 0.36) * 28, y: H * 0.68, r: 280, color: dark ? 'rgba(120,165,255,0.09)' : 'rgba(202,216,255,0.24)' },
-      ]
-
-      for (const b of blobs) {
-        const g = ctx.createRadialGradient(b.x, b.y, 10, b.x, b.y, b.r)
-        g.addColorStop(0, b.color)
-        g.addColorStop(1, 'rgba(255,255,255,0)')
-        ctx.fillStyle = g
-        ctx.fillRect(0, 0, W, H)
-      }
-
-      t += 0.014
-      if (!reduce) raf = requestAnimationFrame(draw)
-    }
-
-    draw()
-    return () => {
-      cancelAnimationFrame(raf)
-      window.removeEventListener('pointermove', onMove)
-    }
-  }, [mode])
-
-  return <canvas ref={canvasRef} className="home-hero-silk" aria-hidden="true" />
-}
+gsap.registerPlugin(ScrollTrigger)
 
 const ENGLISH_LABELS: Record<CurationGroupId, string> = {
   'color-visual': 'Color & Visual',
@@ -74,11 +22,19 @@ const ENGLISH_LABELS: Record<CurationGroupId, string> = {
   'emotion-memory': 'Emotion & Memory',
 }
 
+function hexToRgba(hex: string, alpha: number) {
+  const clean = hex.replace('#', '')
+  const n = parseInt(clean.padEnd(6, '0').slice(0, 6), 16)
+  if (Number.isNaN(n)) return `rgba(56, 165, 255, ${alpha})`
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`
+}
+
 export function HomePage() {
-  const { allPalettes, activePalette, setActivePalette, notify, navigate } = useLab()
+  const { allPalettes, activePalette, setActivePalette, notify, navigate, mode } = useLab()
   const [groupFilter, setGroupFilter] = useState<'all' | CurationGroupId>('all')
   const [clockText, setClockText] = useState('')
   const rootRef = useRef<HTMLDivElement>(null)
+  const isDark = mode === 'dark'
 
   useEffect(() => {
     const fmt = new Intl.DateTimeFormat('zh-CN', {
@@ -98,16 +54,32 @@ export function HomePage() {
     if (matchMedia('(prefers-reduced-motion:reduce)').matches) return
     const ctx = gsap.context(() => {
       gsap.from('.hero-enter', {
-        y: 14,
+        y: 22,
         opacity: 0,
-        duration: 0.55,
-        stagger: 0.06,
-        ease: 'power2.out',
+        duration: 0.72,
+        stagger: 0.08,
+        ease: 'power3.out',
         clearProps: 'transform,opacity',
+      })
+      gsap.utils.toArray<HTMLElement>('.curation-section').forEach(sec => {
+        const cards = sec.querySelectorAll('.exhibit-slot')
+        if (!cards.length) return
+        gsap.from(cards, {
+          y: 22,
+          duration: 0.56,
+          stagger: 0.055,
+          ease: 'power3.out',
+          clearProps: 'transform',
+          scrollTrigger: {
+            trigger: sec,
+            start: 'top 92%',
+            once: true,
+          },
+        })
       })
     }, rootRef)
     return () => ctx.revert()
-  }, [])
+  }, [groupFilter])
 
   const shiftPalette = (dir: number) => {
     const idx = allPalettes.findIndex(p => p.id === activePalette.id)
@@ -120,39 +92,67 @@ export function HomePage() {
 
   return (
     <div ref={rootRef}>
-      {/* Hero — exact homepage light & airy blue glow */}
-      <section className="home-hero">
-        <HeroSilkGlow />
-        <div className="home-hero-copy hero-enter">
-          <h1>
+      {/* Unseen-inspired Cinematic Obsidian Hero */}
+      <section className="home-hero is-obsidian">
+        <div className="home-hero-copy">
+          <div className="hero-badge hero-enter">
+            <Sparkles className="icon" style={{ width: 14, height: 14, color: 'var(--blue)' }} />
+            <ShinyText
+              text="REACT BITS × GSAP × WEBGL2"
+              color={isDark ? '#A9B4C4' : '#3E4856'}
+              shineColor={isDark ? '#FFFFFF' : '#1F95F2'}
+              speed={2.8}
+            />
+          </div>
+
+          <h1 className="hero-enter">
             <span className="hero-en" lang="en">YUYE LAB</span>
-            裕野设计实验室
+            <span className="hero-cn">裕野设计实验室</span>
           </h1>
-          <time className="home-hero-time" aria-label="北海当地时间">{clockText}</time>
-          <p className="home-hero-lead">
-            十五件关于色彩、排版、影像、时间与记忆的小实验。<br />
-            全部在浏览器本地运行，随手可调、可保存、可导出。
+
+          <div className="home-hero-meta hero-enter">
+            <time className="home-hero-time" aria-label="北海当地时间">{clockText}</time>
+            <span className="meta-sep" aria-hidden="true">/</span>
+            <span className="home-hero-count num">15 SHADERS · LOCAL STUDIO</span>
+          </div>
+
+          <p className="home-hero-lead hero-enter">
+            十五座彼此独立的暗房与着色器实验空间。<br />
+            点进任意一项，都会展开专属的实时 WebGL2 交互世界。
           </p>
-          <div className="home-hero-actions">
-            <a
-              href="#/chromat"
-              className="lab-btn is-primary"
-              onClick={e => {
-                e.preventDefault()
-                navigate('/chromat')
-              }}
-            >
-              进入裕野色谱
-              <ArrowUpRight className="icon" style={{ width: 16, height: 16 }} />
-            </a>
-            <button type="button" className="lab-btn" onClick={() => shiftPalette(1)}>
-              换一组配色
-            </button>
+
+          <div className="home-hero-actions hero-enter">
+            <Magnet padding={36} magnetStrength={2.2} maxOffset={12}>
+              <StarBorder
+                as="a"
+                href="#/chromat"
+                color="#4FB6FF"
+                duration={4.2}
+                radius={999}
+                glow={0.9}
+                sparkle
+                theme={isDark ? 'dark' : 'light'}
+                className="hero-star-cta"
+                onClick={(e: React.MouseEvent<HTMLAnchorElement>) => {
+                  e.preventDefault()
+                  navigate('/chromat')
+                }}
+              >
+                <span>进入裕野色谱</span>
+                <ArrowUpRight className="icon" style={{ width: 16, height: 16 }} />
+              </StarBorder>
+            </Magnet>
+
+            <Magnet padding={28} magnetStrength={2.8} maxOffset={10}>
+              <button type="button" className="lab-btn is-glass" onClick={() => shiftPalette(1)}>
+                换一组配色
+              </button>
+            </Magnet>
           </div>
         </div>
       </section>
 
-      {/* Featured Palette Strip (mirrors homepage #palette card) */}
+      {/* Featured Palette Strip wrapped in React Bits BorderGlow */}
       <section aria-labelledby="sec-palette-head">
         <h2 id="sec-palette-head" className="yuye-h2">
           <a
@@ -165,41 +165,51 @@ export function HomePage() {
             色谱
             <ArrowUpRight className="icon-out" />
           </a>
-          <small lang="en">Palette</small>
+          <small lang="en">Iridescence · Palette</small>
         </h2>
 
-        <div className="home-palette-card">
-          <div className="home-palette-strip">
-            {activePalette.colors.map((c, idx) => (
-              <button
-                key={`${c}-${idx}`}
-                type="button"
-                className="home-palette-swatch"
-                style={{ background: c, color: readableInkOn(c) }}
-                onClick={() => {
-                  void navigator.clipboard?.writeText(c)
-                  notify(`已复制 ${c}`)
-                }}
-              >
-                <span>{c}</span>
-              </button>
-            ))}
-          </div>
+        <BorderGlow
+          className="palette-border-glow"
+          borderRadius={22}
+          glowRadius={42}
+          glowIntensity={isDark ? 1.15 : 0.72}
+          edgeSensitivity={28}
+          backgroundColor={isDark ? 'rgba(13, 16, 24, 0.72)' : 'rgba(255, 255, 255, 0.78)'}
+          colors={['#38A5FF', '#7B61FF', '#4DE0FF']}
+        >
+          <div className="home-palette-card is-embedded">
+            <div className="home-palette-strip">
+              {activePalette.colors.map((c, idx) => (
+                <button
+                  key={`${c}-${idx}`}
+                  type="button"
+                  className="home-palette-swatch"
+                  style={{ background: c, color: readableInkOn(c) }}
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(c)
+                    notify(`已复制 ${c}`)
+                  }}
+                >
+                  <span>{c}</span>
+                </button>
+              ))}
+            </div>
 
-          <div className="home-palette-foot">
-            <span className="pal-name">{activePalette.name}</span>
-            <span className="pal-note">{activePalette.code} · {activePalette.note}</span>
-            <button type="button" className="round-nav-btn" aria-label="上一组配色" onClick={() => shiftPalette(-1)}>
-              <ChevronLeft className="icon" />
-            </button>
-            <button type="button" className="round-nav-btn" aria-label="下一组配色" onClick={() => shiftPalette(1)}>
-              <ChevronRight className="icon" />
-            </button>
+            <div className="home-palette-foot">
+              <span className="pal-name">{activePalette.name}</span>
+              <span className="pal-note">{activePalette.code} · {activePalette.note}</span>
+              <button type="button" className="round-nav-btn" aria-label="上一组配色" onClick={() => shiftPalette(-1)}>
+                <ChevronLeft className="icon" />
+              </button>
+              <button type="button" className="round-nav-btn" aria-label="下一组配色" onClick={() => shiftPalette(1)}>
+                <ChevronRight className="icon" />
+              </button>
+            </div>
           </div>
-        </div>
+        </BorderGlow>
       </section>
 
-      {/* Homepage-style Capsule Filters */}
+      {/* Capsule Filter Bar */}
       <nav className="filters" aria-label="实验分类">
         <button
           type="button"
@@ -223,7 +233,7 @@ export function HomePage() {
         })}
       </nav>
 
-      {/* Curated Chapters — homepage 17px rounded cards */}
+      {/* Curated Chapters — Every card wrapped in React Bits SpotlightCard */}
       {visibleGroups.map(group => {
         const items = EXPERIMENTS.filter(e => e.group === group.id)
         const twoCol = items.length === 2 || items.length === 4
@@ -236,27 +246,40 @@ export function HomePage() {
 
             <div className={`curation-grid${twoCol ? ' is-two' : ''}`}>
               {items.map(exp => (
-                <a
-                  key={exp.id}
-                  href={`#/${exp.slug}`}
-                  className="exhibit-card"
-                  onClick={e => {
-                    e.preventDefault()
-                    navigate(`/${exp.slug}`)
-                  }}
-                >
-                  <div className="exhibit-media">
-                    <LiveCover id={exp.id} />
-                  </div>
-                  <div className="exhibit-title-row">
-                    <h3>
-                      <span className="exhibit-num">{exp.num}</span>
-                      {exp.title}
-                    </h3>
-                    <ArrowUpRight className="icon-out" />
-                  </div>
-                  <p className="exhibit-desc">{exp.summary}</p>
-                </a>
+                <div key={exp.id} className="exhibit-slot">
+                  <SpotlightCard
+                    className="exhibit-spotlight"
+                    spotlightColor={hexToRgba(exp.accent, isDark ? 0.28 : 0.16)}
+                    intensity={isDark ? 0.95 : 0.65}
+                    borderGlow={0.85}
+                    theme={isDark ? 'dark' : 'light'}
+                  >
+                    <a
+                      href={`#/${exp.slug}`}
+                      className="exhibit-card is-inside-spotlight"
+                      onClick={e => {
+                        e.preventDefault()
+                        navigate(`/${exp.slug}`)
+                      }}
+                    >
+                      <div className="exhibit-media">
+                        <LiveCover id={exp.id} />
+                        <span className="shader-pill" style={{ ['--pill-accent' as string]: exp.accent }}>
+                          <i />
+                          {exp.shaderLabel}
+                        </span>
+                      </div>
+                      <div className="exhibit-title-row">
+                        <h3>
+                          <span className="exhibit-num">{exp.num}</span>
+                          {exp.title}
+                        </h3>
+                        <ArrowUpRight className="icon-out" style={{ color: exp.accent }} />
+                      </div>
+                      <p className="exhibit-desc">{exp.summary}</p>
+                    </a>
+                  </SpotlightCard>
+                </div>
               ))}
             </div>
           </section>

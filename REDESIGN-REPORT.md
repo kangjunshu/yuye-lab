@@ -109,3 +109,13 @@ GitHub 仓库：`https://github.com/kangjunshu/yuye-lab`
 - **色彩**：`#FFFFFF` 纯白背景（深色 `#141414`）、`#FBFBFB` 卡片、`#F6F7F9` 柔和冷灰、`#11161D` 石板墨、`hsl(207 90% 54%)` 裕野标志天蓝。
 - **结构与组件**：双层渐进磨砂玻璃顶栏、圆形液态玻璃工具按钮、胶囊分段页签、带 `<sup>` 计数筛选条、`17px / 19px / 26px` 圆角卡片与 `.horizon` 页脚目录卡；首页首屏替换为清透天蓝呼吸光晕，彻底消除硬块感。
 - **修复细节**：修复 `01 Chromat` 主色带宽度溢出问题（改为全宽 5 列等分 + 底部信息栏，完整展示全部 5 色与 OKLCH），修复首页 `影像与声音` 4 张卡布局为对称 `2×2`，优化手机端 `YUYE LAB` 与 `裕野设计实验室` 自然分行。
+
+---
+
+## 七、v3.0 更新：Unseen Studio × React Bits × GSAP 暗黑 WebGL2 工作室
+根据最新反馈，全站升级为默认暗黑曜石（`#050609`）+ 烟熏玻璃 + 实时 WebGL2 交互体验：
+- **集成 23 个 `reactbits.dev` 官方零依赖组件**（源码自 `DavidHDev/react-bits` 引入 `src/components/reactbits/`）：
+  - **17 个独立懒加载背景着色器**：首页（`Aurora`）、01–15 全部实验各自独占一个不同的实时着色器（`Iridescence` / `DotGrid` / `Dither` / `LightPillar` / `Silk` / `LightRays` / `SoftAurora` / `SideRays` / `MagicRings` / `Threads` / `RippleGrid` / `Prism` / `Galaxy` / `Plasma` / `DarkVeil`）以及规范手册（`Topography`）。
+  - **6 个共享交互与光效组件**：`ClickSpark`、`SpotlightCard`、`BorderGlow`、`ShinyText`、`Magnet`、`StarBorder`。
+- **GSAP + Lenis 动效编排**：全站切换流畅入场转场、首页与实验页 `ScrollTrigger` / 阶梯显现，以及 `StudioShell` 新增「纯享背景」按钮一键淡出面板交互全屏着色器。
+- **验证结果**：`npm run typecheck` 与 `npm run build` 0 错误通过；17 个着色器全部按需分包；无头 Chrome Dev 遍历 18 个路由与 7 档视口（`375px`–`1920px`）均 `hasCanvas: true`、`fallback: false`、`0` 控制台错误、`0` 横向溢出。

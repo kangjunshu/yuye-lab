@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-mode="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -20,11 +20,15 @@
   </style>
   <script>
     try {
-      const m = localStorage.getItem('yuyeLabMode');
-      if (m === 'dark' || (!m && matchMedia('(prefers-color-scheme:dark)').matches)) {
+      const m = localStorage.getItem('yuyeLabModeV3');
+      if (m === 'light') {
+        delete document.documentElement.dataset.mode;
+      } else {
         document.documentElement.dataset.mode = 'dark';
       }
-    } catch {}
+    } catch {
+      document.documentElement.dataset.mode = 'dark';
+    }
   </script>
 </head>
 <body>
