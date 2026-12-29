@@ -167,7 +167,7 @@ export function AmbientLab() {
       guide={<p>所有环境声音均由 Web Audio API 在本地实时合成，无需加载外部音频文件，也不会自动播放。点击「开始聆听」或任意场景预设即可发声。</p>}
     >
       <div className="studio-stage is-stretch">
-        <div style={{ background: '#14171B', padding: 'clamp(28px, 4vw, 52px)', display: 'flex', flexDirection: 'column', gap: 28 }}>
+        <div style={{ background: '#14171B', borderRadius: 'var(--radius-panel)', border: '1px solid var(--line)', padding: 'clamp(28px, 4vw, 52px)', display: 'flex', flexDirection: 'column', gap: 28 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#ECEAE3', flexWrap: 'wrap', gap: 12 }}>
             <span className="num" style={{ fontSize: 13.5, opacity: 0.72 }}>
               {playing ? '正在播放 · 本地声景合成' : '待机 · 点击下方按钮开始聆听'}

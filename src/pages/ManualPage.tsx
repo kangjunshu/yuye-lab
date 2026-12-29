@@ -36,28 +36,28 @@ export function ManualPage() {
       <h1>设计规范与维护手册</h1>
 
       <section className="manual-section">
-        <h2>一、视觉与排版基准</h2>
+        <h2>一、与个人主页统一的视觉体系</h2>
         <div className="manual-swatches">
           {[
-            ['暖米白底纸', '#F7F6F2'],
-            ['承托纸面', '#FCFBF8'],
-            ['色谱中性台', '#EFEEEC'],
-            ['品牌深蓝', '#1F4A73'],
-            ['识别蓝点', '#1E90F0'],
-            ['墨色正文', '#202020'],
+            ['主背景纸面', '#FFFFFF'],
+            ['卡片底色', '#FBFBFB'],
+            ['柔和冷灰', '#F6F7F9'],
+            ['裕野天蓝', '#1F95F2'],
+            ['深石板墨', '#11161D'],
+            ['辅助文字', '#636C78'],
           ].map(([label, hex]) => (
             <div key={label}>
               <div className="manual-swatch-block" style={{ background: hex }} />
               <div style={{ fontSize: 14.5 }}>{label}</div>
-              <div className="mono" style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{hex}</div>
+              <div className="mono" style={{ fontSize: 13, color: 'var(--muted)' }}>{hex}</div>
             </div>
           ))}
         </div>
         <p>
-          品牌标识沿用裕野主页的细长体 <code>Tall</code> 与右上角蓝点，正文使用自托管 <code>IBM Plex Sans</code> 与 <code>Yuye Text SC</code>。全站正文基准锁定在 <code>16–18px</code>，移动端表单不小于 <code>16px</code>，触控热区不小于 <code>44×44px</code>。
+          YUYE LAB 与个人主页（<code>kangjs.cc</code>）共享完全一致的设计语言：纯白底色（深色 <code>#141414</code>）、<code>#FBFBFB</code> 卡片表面、<code>#F6F7F9</code> 冷灰垫底、<code>hsl(207 90% 54%)</code> 裕野天蓝、双层渐进磨砂玻璃顶栏、圆形液态玻璃按钮、<code>16px / 17px / 19px / 26px</code> 圆角卡片与胶囊分段控件。
         </p>
         <p>
-          彻底摒弃重边框卡片套嵌与装饰性全屏网格线；优先通过字号对比、留白节奏与单一细线分割建立信息层级。完整的 Token 定义与新增实验规范见仓库根目录 <code>DESIGN-SYSTEM.md</code> 与 <code>MAINTENANCE.md</code>。
+          品牌标识沿用细长体 <code>Tall</code> 与右上角天蓝光点，正文与标题使用自托管 <code>IBM Plex Sans</code> 与 <code>Yuye Text SC</code>。全站正文锁定 <code>16px</code>，输入框不小于 <code>16px</code>，移动端参数自动收纳至圆角底部抽屉。
         </p>
       </section>
 
@@ -77,7 +77,7 @@ export function ManualPage() {
               {DEPS.map(d => (
                 <tr key={d.name}>
                   <td className="mono">{d.name}</td>
-                  <td className="mono" style={{ color: 'var(--ink-muted)' }}>{d.ver}</td>
+                  <td className="mono" style={{ color: 'var(--muted)' }}>{d.ver}</td>
                   <td>{d.license}</td>
                   <td style={{ color: 'var(--ink-secondary)' }}>{d.role}</td>
                 </tr>

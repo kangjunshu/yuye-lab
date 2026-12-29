@@ -54,8 +54,10 @@ export function HoursLab() {
         ref={stageRef}
         style={{
           background: 'var(--surface)',
-          padding: 'clamp(36px, 6vw, 84px)',
-          marginTop: 28,
+          border: '1px solid var(--line)',
+          borderRadius: 'var(--radius-panel)',
+          padding: 'clamp(32px, 5vw, 68px)',
+          marginTop: 24,
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 16, marginBottom: 48, borderBottom: '1px solid var(--border)', paddingBottom: 16 }}>

@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import gsap from 'gsap'
 import { CURATION_GROUPS, EXPERIMENTS, type CurationGroupId } from '../registry'
 import { useLab } from '../state/labStore'
+import { readableInkOn } from '../utils/color'
 import { LiveCover } from '../components/LiveCovers'
 
-/** Interactive Color-Field Centerpiece driven by active YUYE palette */
-function HeroColorField({ onOpenChromat }: { onOpenChromat: () => void }) {
-  const { activePalette } = useLab()
+/** Airy sky-blue glow canvas echoing kangjs.cc homepage #silk atmosphere */
+function HeroSilkGlow() {
+  const { mode } = useLab()
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const pointerRef = useRef({ x: 0.56, y: 0.44, tx: 0.56, ty: 0.44 })
+  const pointerRef = useRef({ x: 0.65, y: 0.42, tx: 0.65, ty: 0.42 })
 
   useEffect(() => {
     const c = canvasRef.current
@@ -17,105 +18,90 @@ function HeroColorField({ onOpenChromat }: { onOpenChromat: () => void }) {
     const ctx = c.getContext('2d')
     if (!ctx) return
     const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches
-    const W = 880, H = 740
+    const W = 1200, H = 560
     c.width = W
     c.height = H
-    const [bg, surface, primary, accent, ink] = activePalette.colors
     let t = 0
     let raf = 0
 
+    const onMove = (e: PointerEvent) => {
+      pointerRef.current.tx = e.clientX / Math.max(1, window.innerWidth)
+      pointerRef.current.ty = Math.min(1, e.clientY / 600)
+    }
+    window.addEventListener('pointermove', onMove, { passive: true })
+
     const draw = () => {
       const p = pointerRef.current
-      p.x += (p.tx - p.x) * 0.06
-      p.y += (p.ty - p.y) * 0.06
+      p.x += (p.tx - p.x) * 0.04
+      p.y += (p.ty - p.y) * 0.04
 
-      // Base architectural bands
-      ctx.fillStyle = bg
-      ctx.fillRect(0, 0, W, H)
+      ctx.clearRect(0, 0, W, H)
 
-      const splitX = W * (0.28 + p.x * 0.42)
-      const splitY = H * (0.24 + p.y * 0.44)
+      const dark = mode === 'dark'
+      const blobs = [
+        { x: W * (0.24 + p.x * 0.14) + Math.sin(t * 0.5) * 34, y: H * 0.48 + Math.cos(t * 0.4) * 20, r: 340, color: dark ? 'rgba(33,150,243,0.14)' : 'rgba(135,202,255,0.28)' },
+        { x: W * (0.68 - p.x * 0.1) + Math.cos(t * 0.42) * 40, y: H * (0.36 + p.y * 0.16), r: 380, color: dark ? 'rgba(28,208,253,0.11)' : 'rgba(165,222,255,0.26)' },
+        { x: W * 0.82 + Math.sin(t * 0.36) * 28, y: H * 0.68, r: 280, color: dark ? 'rgba(120,165,255,0.09)' : 'rgba(202,216,255,0.24)' },
+      ]
 
-      ctx.fillStyle = surface
-      ctx.fillRect(0, 0, splitX, H)
+      for (const b of blobs) {
+        const g = ctx.createRadialGradient(b.x, b.y, 10, b.x, b.y, b.r)
+        g.addColorStop(0, b.color)
+        g.addColorStop(1, 'rgba(255,255,255,0)')
+        ctx.fillStyle = g
+        ctx.fillRect(0, 0, W, H)
+      }
 
-      ctx.fillStyle = primary
-      const priH = H * (0.58 + Math.sin(t * 0.55) * 0.04)
-      ctx.fillRect(splitX * 0.35, splitY * 0.32, W - splitX * 0.35, priH)
-
-      ctx.fillStyle = accent
-      ctx.beginPath()
-      ctx.arc(splitX + Math.cos(t * 0.4) * 18, splitY + 90 + Math.sin(t * 0.45) * 14, 148, 0, Math.PI * 2)
-      ctx.fill()
-
-      // Clean Swiss ink column
-      ctx.fillStyle = ink
-      ctx.fillRect(W - 108, 0, 108, H)
-
-      // Subtle typographic specimen overlapping the field
-      ctx.fillStyle = '#FFFFFF'
-      ctx.globalAlpha = 0.88
-      ctx.font = '400 180px "Songti SC", "STSong", Georgia, serif'
-      ctx.fillText('色', splitX * 0.42, H * 0.62)
-      ctx.globalAlpha = 1
-
-      // Palette index caption inside canvas bottom-left
-      ctx.fillStyle = ink
-      ctx.globalAlpha = 0.72
-      ctx.font = '400 18px "DM", sans-serif'
-      ctx.fillText(`${activePalette.code}  ·  ${activePalette.name}`, 36, H - 34)
-      ctx.globalAlpha = 1
-
-      t += 0.015
+      t += 0.014
       if (!reduce) raf = requestAnimationFrame(draw)
     }
 
     draw()
-    return () => cancelAnimationFrame(raf)
-  }, [activePalette])
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('pointermove', onMove)
+    }
+  }, [mode])
 
-  return (
-    <div>
-      <div
-        className="home-hero-canvas-wrap"
-        role="button"
-        tabIndex={0}
-        aria-label={`进入裕野色谱，当前配色：${activePalette.name}`}
-        onClick={onOpenChromat}
-        onKeyDown={e => {
-          if (e.key === 'Enter' || e.key === ' ') onOpenChromat()
-        }}
-        onPointerMove={e => {
-          const r = e.currentTarget.getBoundingClientRect()
-          pointerRef.current.tx = (e.clientX - r.left) / r.width
-          pointerRef.current.ty = (e.clientY - r.top) / r.height
-        }}
-      >
-        <canvas ref={canvasRef} />
-      </div>
-      <div className="home-hero-caption">
-        <span>移动指针调整色域构图</span>
-        <button type="button" onClick={onOpenChromat}>
-          {activePalette.code} · {activePalette.name}
-        </button>
-      </div>
-    </div>
-  )
+  return <canvas ref={canvasRef} className="home-hero-silk" aria-hidden="true" />
+}
+
+const ENGLISH_LABELS: Record<CurationGroupId, string> = {
+  'color-visual': 'Color & Visual',
+  'type-editorial': 'Type & Editorial',
+  'image-sound': 'Image & Sound',
+  'time-nature': 'Time & Nature',
+  'emotion-memory': 'Emotion & Memory',
 }
 
 export function HomePage() {
-  const { allPalettes, activePalette, setActivePalette, navigate } = useLab()
+  const { allPalettes, activePalette, setActivePalette, notify, navigate } = useLab()
   const [groupFilter, setGroupFilter] = useState<'all' | CurationGroupId>('all')
+  const [clockText, setClockText] = useState('')
   const rootRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const fmt = new Intl.DateTimeFormat('zh-CN', {
+      timeZone: 'Asia/Shanghai',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    })
+    const tick = () => setClockText(`北海 · ${fmt.format(new Date())}`)
+    tick()
+    const id = window.setInterval(tick, 1000)
+    return () => window.clearInterval(id)
+  }, [])
 
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion:reduce)').matches) return
     const ctx = gsap.context(() => {
       gsap.from('.hero-enter', {
-        y: 16,
+        y: 14,
         opacity: 0,
         duration: 0.55,
-        stagger: 0.07,
+        stagger: 0.06,
         ease: 'power2.out',
         clearProps: 'transform,opacity',
       })
@@ -123,9 +109,9 @@ export function HomePage() {
     return () => ctx.revert()
   }, [])
 
-  const cyclePalette = () => {
+  const shiftPalette = (dir: number) => {
     const idx = allPalettes.findIndex(p => p.id === activePalette.id)
-    const next = allPalettes[(idx + 1) % allPalettes.length]
+    const next = allPalettes[(idx + dir + allPalettes.length) % allPalettes.length]
     setActivePalette(next)
   }
 
@@ -134,15 +120,18 @@ export function HomePage() {
 
   return (
     <div ref={rootRef}>
-      {/* Hero with interactive color-field centerpiece */}
+      {/* Hero — exact homepage light & airy blue glow */}
       <section className="home-hero">
+        <HeroSilkGlow />
         <div className="home-hero-copy hero-enter">
           <h1>
-            <span className="hero-en">YUYE LAB</span>
+            <span className="hero-en" lang="en">YUYE LAB</span>
             裕野设计实验室
           </h1>
+          <time className="home-hero-time" aria-label="北海当地时间">{clockText}</time>
           <p className="home-hero-lead">
-            收录十五件关于色彩、排版、影像、时间与记忆的数字实验。全部在浏览器本地运行。
+            十五件关于色彩、排版、影像、时间与记忆的小实验。<br />
+            全部在浏览器本地运行，随手可调、可保存、可导出。
           </p>
           <div className="home-hero-actions">
             <a
@@ -156,92 +145,119 @@ export function HomePage() {
               进入裕野色谱
               <ArrowUpRight className="icon" style={{ width: 16, height: 16 }} />
             </a>
-            <button type="button" className="lab-btn" onClick={cyclePalette}>
+            <button type="button" className="lab-btn" onClick={() => shiftPalette(1)}>
               换一组配色
             </button>
           </div>
         </div>
+      </section>
 
-        <div className="hero-enter">
-          <HeroColorField onOpenChromat={() => navigate('/chromat')} />
+      {/* Featured Palette Strip (mirrors homepage #palette card) */}
+      <section aria-labelledby="sec-palette-head">
+        <h2 id="sec-palette-head" className="yuye-h2">
+          <a
+            href="#/chromat"
+            onClick={e => {
+              e.preventDefault()
+              navigate('/chromat')
+            }}
+          >
+            色谱
+            <ArrowUpRight className="icon-out" />
+          </a>
+          <small lang="en">Palette</small>
+        </h2>
+
+        <div className="home-palette-card">
+          <div className="home-palette-strip">
+            {activePalette.colors.map((c, idx) => (
+              <button
+                key={`${c}-${idx}`}
+                type="button"
+                className="home-palette-swatch"
+                style={{ background: c, color: readableInkOn(c) }}
+                onClick={() => {
+                  void navigator.clipboard?.writeText(c)
+                  notify(`已复制 ${c}`)
+                }}
+              >
+                <span>{c}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="home-palette-foot">
+            <span className="pal-name">{activePalette.name}</span>
+            <span className="pal-note">{activePalette.code} · {activePalette.note}</span>
+            <button type="button" className="round-nav-btn" aria-label="上一组配色" onClick={() => shiftPalette(-1)}>
+              <ChevronLeft className="icon" />
+            </button>
+            <button type="button" className="round-nav-btn" aria-label="下一组配色" onClick={() => shiftPalette(1)}>
+              <ChevronRight className="icon" />
+            </button>
+          </div>
         </div>
       </section>
 
-      {/* Curated Chapter Navigation */}
-      <nav className="home-jump-bar" aria-label="策展章节">
-        <div className="home-jump-list">
-          <button
-            type="button"
-            className={`jump-btn${groupFilter === 'all' ? ' is-active' : ''}`}
-            onClick={() => setGroupFilter('all')}
-          >
-            全部章节
-          </button>
-          {CURATION_GROUPS.map(g => (
+      {/* Homepage-style Capsule Filters */}
+      <nav className="filters" aria-label="实验分类">
+        <button
+          type="button"
+          aria-pressed={groupFilter === 'all'}
+          onClick={() => setGroupFilter('all')}
+        >
+          全部<sup>{EXPERIMENTS.length}</sup>
+        </button>
+        {CURATION_GROUPS.map(g => {
+          const count = EXPERIMENTS.filter(e => e.group === g.id).length
+          return (
             <button
               key={g.id}
               type="button"
-              className={`jump-btn${groupFilter === g.id ? ' is-active' : ''}`}
+              aria-pressed={groupFilter === g.id}
               onClick={() => setGroupFilter(g.id)}
             >
-              {g.title}
+              {g.title}<sup>{count}</sup>
             </button>
-          ))}
-        </div>
-        <span className="home-jump-count">
-          {groupFilter === 'all' ? `${EXPERIMENTS.length} 件作品` : `${EXPERIMENTS.filter(e => e.group === groupFilter).length} 件作品`}
-        </span>
+          )
+        })}
       </nav>
 
-      {/* Open Editorial Exhibition Catalog */}
+      {/* Curated Chapters — homepage 17px rounded cards */}
       {visibleGroups.map(group => {
         const items = EXPERIMENTS.filter(e => e.group === group.id)
+        const twoCol = items.length === 2 || items.length === 4
         return (
           <section key={group.id} className="curation-section" aria-labelledby={`grp-${group.id}`}>
-            <div className="curation-head">
-              <h2 id={`grp-${group.id}`}>{group.title}</h2>
-              <p>{group.note}</p>
-            </div>
+            <h2 id={`grp-${group.id}`} className="yuye-h2">
+              {group.title}
+              <small lang="en">{ENGLISH_LABELS[group.id]}</small>
+            </h2>
 
-            <div className="curation-grid">
-              {items.map(exp => {
-                const spanClass =
-                  groupFilter !== 'all'
-                    ? 'plate-half'
-                    : exp.span === 'feature'
-                    ? 'plate-feature'
-                    : exp.span === 'wide'
-                    ? 'plate-wide'
-                    : exp.span === 'narrow'
-                    ? 'plate-narrow'
-                    : exp.span === 'third'
-                    ? 'plate-third'
-                    : 'plate-half'
-
-                return (
-                  <a
-                    key={exp.id}
-                    href={`#/${exp.slug}`}
-                    className={`exhibit-item ${spanClass}`}
-                    onClick={e => {
-                      e.preventDefault()
-                      navigate(`/${exp.slug}`)
-                    }}
-                  >
-                    <div className="exhibit-media">
-                      <LiveCover id={exp.id} />
-                    </div>
-                    <div className="exhibit-body">
-                      <div className="exhibit-title-row">
-                        <span className="exhibit-num">{exp.num}</span>
-                        <h3>{exp.title}</h3>
-                        <ArrowUpRight className="icon arrow" />
-                      </div>
-                      <p className="exhibit-desc">{exp.summary}</p>
-                    </div>
-                  </a>
-                )
-              })}
+            <div className={`curation-grid${twoCol ? ' is-two' : ''}`}>
+              {items.map(exp => (
+                <a
+                  key={exp.id}
+                  href={`#/${exp.slug}`}
+                  className="exhibit-card"
+                  onClick={e => {
+                    e.preventDefault()
+                    navigate(`/${exp.slug}`)
+                  }}
+                >
+                  <div className="exhibit-media">
+                    <LiveCover id={exp.id} />
+                  </div>
+                  <div className="exhibit-title-row">
+                    <h3>
+                      <span className="exhibit-num">{exp.num}</span>
+                      {exp.title}
+                    </h3>
+                    <ArrowUpRight className="icon-out" />
+                  </div>
+                  <p className="exhibit-desc">{exp.summary}</p>
+                </a>
+              ))}
             </div>
           </section>
         )

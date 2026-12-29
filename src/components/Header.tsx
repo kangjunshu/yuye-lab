@@ -42,11 +42,15 @@ export function Header() {
     { label: '文字天气', href: '#/weather', match: (r: string) => r.startsWith('/weather') },
     { label: '情绪印刷', href: '#/emotion', match: (r: string) => r.startsWith('/emotion') },
     { label: '失物招领', href: '#/lost', match: (r: string) => r.startsWith('/lost') },
-    { label: '规范', href: '#/manual', match: (r: string) => r.startsWith('/manual') },
   ]
 
   return (
     <header className="lab-header">
+      <div className="nav-blur" aria-hidden="true">
+        <i />
+        <i />
+      </div>
+
       <div className="lab-header-inner">
         <a
           href="#/"
@@ -97,9 +101,9 @@ export function Header() {
 
           <button
             type="button"
-            className="icon-btn"
-            aria-label={mode === 'dark' ? '切换浅色纸面' : '切换深色墨面'}
-            title={mode === 'dark' ? '浅色纸面' : '深色墨面'}
+            className="glass-circle-btn"
+            aria-label={mode === 'dark' ? '切换浅色模式' : '切换深色模式'}
+            title={mode === 'dark' ? '浅色模式' : '深色模式'}
             onClick={toggleMode}
           >
             {mode === 'dark' ? <Sun className="icon" /> : <Moon className="icon" />}
@@ -107,7 +111,7 @@ export function Header() {
 
           <button
             type="button"
-            className="icon-btn"
+            className="glass-circle-btn"
             aria-label="搜索实验与配色"
             title="搜索 (⌘K)"
             onClick={() => openDialog('search')}
@@ -119,7 +123,7 @@ export function Header() {
             <Dialog.Trigger asChild>
               <button
                 type="button"
-                className="icon-btn"
+                className="glass-circle-btn"
                 aria-label="打开全屏目录"
                 title="目录"
                 onClick={() => setDialogMode('menu')}
@@ -137,7 +141,7 @@ export function Header() {
                       YUYE<span className="mark-sub">LAB</span>
                     </Dialog.Title>
                     <Dialog.Close asChild>
-                      <button type="button" className="icon-btn" aria-label="关闭目录">
+                      <button type="button" className="glass-circle-btn" aria-label="关闭目录">
                         <X className="icon" />
                       </button>
                     </Dialog.Close>
@@ -232,7 +236,7 @@ export function Header() {
                           </a>
                         ))}
                       </div>
-                      <div style={{ marginTop: 32 }}>
+                      <div style={{ marginTop: 28 }}>
                         <a
                           href="#/manual"
                           className="lab-btn"

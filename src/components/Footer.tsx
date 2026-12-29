@@ -6,47 +6,55 @@ export function Footer() {
 
   return (
     <footer className="lab-footer">
-      <div className="lab-footer-inner">
-        <div className="footer-constellation">
-          {YUYE_SITES.map(site => (
+      <div className="horizon-card">
+        <div className="horizon-directory">
+          <div className="horizon-signature">
             <a
-              key={site.name}
-              href={site.href}
-              className="footer-site"
-              target={site.external ? '_blank' : undefined}
-              rel={site.external ? 'noopener noreferrer' : undefined}
-              onClick={
-                site.external
-                  ? undefined
-                  : e => {
-                      e.preventDefault()
-                      navigate('/')
-                    }
-              }
-            >
-              <span className="yuye-mark">
-                YUYE<span className="mark-sub">{site.name}</span>
-              </span>
-              <small>{site.label}</small>
-            </a>
-          ))}
-        </div>
-
-        <div className="footer-bottom">
-          <span>裕野设计实验室 · 浏览器本地计算与静态归档</span>
-          <div className="footer-bottom-links">
-            <a
-              href="#/manual"
+              href="#/"
               onClick={e => {
                 e.preventDefault()
-                navigate('/manual')
+                navigate('/')
               }}
             >
-              设计规范
+              YUYE LAB
             </a>
-            <a href="https://github.com/kangjunshu/yuye-lab" target="_blank" rel="noopener noreferrer">
-              GitHub
-            </a>
+            <small>© 2026 Kang Junshu</small>
+          </div>
+
+          <div className="horizon-col">
+            <h3>四站</h3>
+            {YUYE_SITES.map(site => (
+              <a
+                key={site.name}
+                href={site.href}
+                target={site.external ? '_blank' : undefined}
+                rel={site.external ? 'noopener noreferrer' : undefined}
+                onClick={
+                  site.external
+                    ? undefined
+                    : e => {
+                        e.preventDefault()
+                        navigate('/')
+                      }
+                }
+              >
+                {site.label}
+              </a>
+            ))}
+          </div>
+
+          <div className="horizon-col">
+            <h3>实验室</h3>
+            <a href="#/chromat" onClick={e => { e.preventDefault(); navigate('/chromat') }}>裕野色谱</a>
+            <a href="#/weather" onClick={e => { e.preventDefault(); navigate('/weather') }}>文字的天气</a>
+            <a href="#/emotion" onClick={e => { e.preventDefault(); navigate('/emotion') }}>情绪印刷厂</a>
+            <a href="#/lost" onClick={e => { e.preventDefault(); navigate('/lost') }}>失物招领处</a>
+          </div>
+
+          <div className="horizon-col">
+            <h3>说明</h3>
+            <a href="#/manual" onClick={e => { e.preventDefault(); navigate('/manual') }}>设计规范</a>
+            <a href="https://github.com/kangjunshu/yuye-lab" target="_blank" rel="noopener noreferrer">GitHub</a>
           </div>
         </div>
       </div>

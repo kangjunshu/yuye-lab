@@ -441,7 +441,7 @@ export function ChromatLab() {
             <div className="canvas-frame">
               <img src={extractSrc} alt="取色源图" style={{ width: '100%', maxHeight: 460, objectFit: 'cover', display: 'block' }} />
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', minHeight: 96 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', minHeight: 96, borderRadius: 12, overflow: 'hidden' }}>
               {extracted.map((c, i) => (
                 <button
                   key={`${c}-${i}`}
@@ -506,7 +506,7 @@ export function ChromatLab() {
         const pRatio = contrastRatio(primary, bg).toFixed(2)
         return (
           <div style={{ padding: '24px 0', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 32 }}>
-            <article style={{ background: bg, color: ink, padding: 40, display: 'flex', flexDirection: 'column', gap: 22 }}>
+            <article style={{ background: bg, color: ink, borderRadius: 19, padding: 36, display: 'flex', flexDirection: 'column', gap: 20, border: `1px solid ${ink}18` }}>
               <div className="num" style={{ fontSize: 13.5, color: primary }}>
                 {activePalette.code} · 刊物版式预览
               </div>
@@ -522,7 +522,7 @@ export function ChromatLab() {
               </div>
             </article>
 
-            <div style={{ background: surface, color: ink, padding: 36, display: 'flex', flexDirection: 'column', gap: 22 }}>
+            <div style={{ background: surface, color: ink, borderRadius: 19, padding: 36, display: 'flex', flexDirection: 'column', gap: 20, border: `1px solid ${ink}18` }}>
               <div style={{ fontSize: 15, fontWeight: 500 }}>WCAG 对比度校验</div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderBottom: `1px solid ${ink}22`, paddingBottom: 14 }}>
                 <span style={{ fontSize: 16 }}>墨色 / 底纸</span>

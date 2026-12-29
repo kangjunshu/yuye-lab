@@ -1,62 +1,68 @@
 /* =========================================================
  * YUYE LAB — Unified Design Tokens
- * Editorial Swiss Typography / Independent Design Studio
+ * Exact visual alignment with kangjs.cc / kangjunshu.github.io
  * ========================================================= */
 
 :root {
-  /* Color Palette — Light Warm Paper */
-  --bg: #F7F6F2;
-  --surface: #FCFBF8;
-  --surface-subtle: #EFECE6;
-  --neutral-stage: #EFEEEC;
+  /* Color Palette — Light Mode (exact homepage values) */
+  --paper: #FFFFFF;
+  --bg: var(--paper);
+  --surface: #FBFBFB;
+  --soft: #F6F7F9;
+  --surface-subtle: var(--soft);
+  --neutral-stage: #F6F7F9;
 
-  --ink: #202020;
-  --ink-secondary: #52524F;
-  --ink-muted: #6E6E69;
+  --ink: #11161D;
+  --ink-secondary: #47505C;
+  --muted: #636C78;
+  --ink-muted: var(--muted);
 
-  --border: #E3E1DB;
-  --border-strong: #C9C5BC;
+  --line: #121C2C14;
+  --border: var(--line);
+  --border-strong: #121C2C26;
 
-  --brand: #1F4A73;
-  --brand-hover: #173A5B;
-  --brand-soft: rgba(31, 74, 115, 0.08);
-  --dot: #1E90F0;
-  --dot-glow: rgba(30, 144, 240, 0.34);
+  --blue: hsl(207 90% 54%);
+  --aqua: hsl(192 98% 55%);
+  --accent: var(--blue);
+  --brand: var(--blue);
+  --brand-hover: hsl(207 90% 48%);
+  --brand-soft: rgba(33, 150, 243, 0.10);
+  --dot: var(--blue);
+  --dot-glow: rgba(33, 150, 243, 0.34);
 
   /* Backward-compatible semantic aliases */
-  --paper: var(--bg);
   --paper-card: var(--surface);
-  --paper-tint: var(--surface-subtle);
+  --paper-tint: var(--soft);
   --ink-soft: var(--ink-secondary);
-  --muted: var(--ink-muted);
-  --rule: var(--border);
+  --rule: var(--line);
   --rule-strong: var(--border-strong);
 
-  /* Typography Families */
+  /* Typography Families (exact homepage home-type.css) */
+  --cjk: -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   --font-brand: "Tall", "DM", sans-serif;
   --font-num: "DM", "IBM Plex Sans", monospace;
-  --font-sans: "IBM Plex Sans", "Yuye Text SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --font-serif: "Songti SC", "STSong", "Noto Serif SC", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
+  --font-sans: "IBM Plex Sans", "Yuye Text SC", var(--cjk);
+  --font-serif: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
   --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 
-  /* Responsive Typography Scale (clamp) */
-  --text-hero: clamp(42px, 5.8vw, 88px);
-  --text-page: clamp(32px, 4.1vw, 58px);
-  --text-section: clamp(26px, 2.5vw, 38px);
-  --text-module: clamp(22px, 1.8vw, 26px);
-  --text-body: clamp(16px, 1.05vw, 18px);
+  /* Responsive Typography Scale */
+  --text-hero: clamp(34px, 3.8vw, 52px);
+  --text-page: clamp(30px, 3.4vw, 44px);
+  --text-section: 29px;
+  --text-module: 18px;
+  --text-body: 16px;
   --text-ui: 15px;
   --text-input: 16px;
   --text-helper: 13.5px;
   --text-meta: 13px;
 
   /* Line Heights */
-  --lh-tight: 1.08;
-  --lh-title: 1.22;
+  --lh-tight: 1.24;
+  --lh-title: 1.38;
   --lh-body: 1.75;
-  --lh-reading: 1.88;
+  --lh-reading: 1.85;
 
-  /* 4px / 8px Spacing Scale */
+  /* Spacing Scale */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
@@ -67,73 +73,74 @@
   --sp-16: 64px;
   --sp-24: 96px;
 
-  /* Layout & Grid */
-  --max-page: 1380px;
-  --max-reading: 740px;
-  --col: min(100% - 48px, var(--max-page));
-  --gutter: clamp(18px, 2.4vw, 32px);
+  /* Layout Column (exact homepage + ultrawide rule) */
+  --col: min(89%, 934px);
+  --max-page: 1480px;
+  --max-reading: 720px;
+  --gutter: 20px;
   --header-h: 72px;
 
-  /* Shape & Elevation (restrained) */
-  --radius: 2px;
-  --radius-sm: 2px;
+  /* Shape & Radius (exact homepage rounded cards & pills) */
+  --radius-card: 17px;
+  --radius-panel: 19px;
+  --radius-media: 10px;
+  --radius-horizon: 26px;
+  --radius: 12px;
   --radius-full: 999px;
-  --shadow-soft: 0 12px 32px rgba(24, 24, 22, 0.06);
-  --shadow-float: 0 16px 48px rgba(20, 20, 18, 0.12);
+
+  --shadow-soft: 0 8px 24px -12px rgba(17, 22, 29, 0.12);
+  --shadow-float: 0 18px 48px -12px rgba(17, 22, 29, 0.18);
 
   /* Motion */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-fast: 150ms;
-  --dur-base: 260ms;
-  --dur-page: 380ms;
+  --dur-fast: 180ms;
+  --dur-base: 280ms;
+  --dur-page: 360ms;
 
   color-scheme: light;
 }
 
+@media (min-width: 1400px) {
+  :root {
+    --col: clamp(934px, calc(934px + (100vw - 1400px) * 0.68), 1480px);
+  }
+}
+
 :root[data-mode="dark"] {
-  --bg: #121315;
-  --surface: #181A1E;
-  --surface-subtle: #202329;
-  --neutral-stage: #1B1B1B;
+  --paper: #141414;
+  --bg: var(--paper);
+  --soft: #1D1D1E;
+  --surface-subtle: var(--soft);
+  --surface: #191A1C;
+  --neutral-stage: #1B1C1E;
 
-  --ink: #ECEAE3;
-  --ink-secondary: #B4B2AA;
-  --ink-muted: #8E8C84;
+  --ink: #EDEDEE;
+  --ink-secondary: #C5C7CC;
+  --muted: #ABABAF;
+  --ink-muted: var(--muted);
 
-  --border: #2B2E35;
-  --border-strong: #414651;
+  --line: #FFFFFF16;
+  --border: var(--line);
+  --border-strong: #FFFFFF28;
 
-  --brand: #84B0DC;
-  --brand-hover: #A1C4E8;
-  --brand-soft: rgba(132, 176, 220, 0.14);
+  --accent: color-mix(in srgb, var(--blue), white 26%);
+  --brand: var(--accent);
+  --brand-hover: color-mix(in srgb, var(--blue), white 36%);
+  --brand-soft: rgba(33, 150, 243, 0.16);
 
-  --shadow-soft: 0 16px 40px rgba(0, 0, 0, 0.28);
-  --shadow-float: 0 24px 64px rgba(0, 0, 0, 0.45);
+  --shadow-soft: 0 14px 36px -14px rgba(0, 0, 0, 0.52);
+  --shadow-float: 0 24px 64px -12px rgba(0, 0, 0, 0.65);
 
   color-scheme: dark;
 }
 
-/* Subtle paper grain — restrained, never hinders reading */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 900;
-  pointer-events: none;
-  opacity: 0.022;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 200px 200px;
-}
-
-:root[data-mode="dark"] body::before {
-  opacity: 0.028;
-}
-
-@media (max-width: 768px) {
+@media (max-width: 700px) {
   :root {
-    --col: min(100% - 36px, var(--max-page));
+    --col: 89%;
     --header-h: 64px;
-    --text-ui: 15.5px;
-    --text-helper: 13.5px;
+    --text-section: 24px;
+    --text-page: 30px;
+    --text-ui: 15px;
+    --radius-horizon: 20px;
   }
 }

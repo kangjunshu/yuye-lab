@@ -439,7 +439,7 @@ export function EmotionPressLab() {
     >
       {tab === 'studio' ? (
         <div className="studio-stage is-neutral">
-          <div ref={posterRef} style={{ width: '100%', maxWidth: 480, background: artwork.bg, boxShadow: 'var(--shadow-soft)' }}>
+          <div ref={posterRef} style={{ width: '100%', maxWidth: 480, background: artwork.bg, borderRadius: 12, overflow: 'hidden', boxShadow: 'var(--shadow-soft)' }}>
             <svg viewBox={`0 0 ${artwork.W} ${artwork.H}`} xmlns="http://www.w3.org/2000/svg" style={{ width: '100%', height: 'auto' }}>
               <rect width={artwork.W} height={artwork.H} fill={artwork.bg} />
               {artwork.elements}
