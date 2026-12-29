@@ -81,9 +81,18 @@ export function CreditsLab() {
     }
   }, [tab, photo, zh, en, filmTitle, director, ratio])
 
+  const exportFrame = () => {
+    if (canvasRef.current) {
+      downloadCanvasPng(canvasRef.current, `yuye-credits-${tab}.png`)
+      notify('已导出 1920×1080 剧照 PNG')
+    }
+  }
+
   return (
     <StudioShell
       id="credits"
+      variant="cinema"
+      controlsTitle="字幕与画幅"
       tabs={[
         { id: 'subtitle', label: '电影字幕' },
         { id: 'title', label: '标题卡' },
@@ -91,103 +100,109 @@ export function CreditsLab() {
       ]}
       activeTab={tab}
       onTabChange={t => setTab(t as typeof tab)}
+      mobilePrimaryAction={
+        tab !== 'roll' ? (
+          <button type="button" className="lab-btn" onClick={exportFrame}>
+            <Download className="icon" style={{ width: 16, height: 16 }} />
+            导出剧照
+          </button>
+        ) : (
+          <button type="button" className="lab-btn" onClick={() => setRolling(r => !r)}>
+            {rolling ? <Pause className="icon" style={{ width: 16, height: 16 }} /> : <Play className="icon" style={{ width: 16, height: 16 }} />}
+            {rolling ? '暂停' : '滚动'}
+          </button>
+        )
+      }
+      controls={
+        <>
+          {tab === 'subtitle' && (
+            <>
+              <label className="file-label">
+                <Upload className="icon" style={{ width: 16, height: 16 }} />
+                上传剧照
+                <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) setPhoto(await readFileAsDataUrl(f, 1600)) }} />
+              </label>
+              <div className="sample-strip">
+                {SAMPLE_PHOTOS.map(s => (
+                  <button key={s.id} type="button" className={`sample-thumb${photo === s.src ? ' is-active' : ''}`} onClick={() => setPhoto(s.src)}>
+                    <img src={s.src} alt={s.label} />
+                  </button>
+                ))}
+              </div>
+              <div className="ctrl-group">
+                <span className="ctrl-label">画幅比例</span>
+                <div className="seg-row">
+                  {(['2.39', '1.85', '16:9'] as const).map(r => (
+                    <button key={r} type="button" className={`seg-btn num${ratio === r ? ' is-active' : ''}`} onClick={() => setRatio(r)}>
+                      {r}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="ctrl-group">
+                <label className="ctrl-label" htmlFor="cr-zh">中文字幕</label>
+                <input id="cr-zh" className="ctrl-input" value={zh} onChange={e => setZh(e.target.value)} />
+              </div>
+              <div className="ctrl-group">
+                <label className="ctrl-label" htmlFor="cr-en">外文辅助字幕</label>
+                <input id="cr-en" className="ctrl-input" value={en} onChange={e => setEn(e.target.value)} />
+              </div>
+            </>
+          )}
+
+          {tab === 'title' && (
+            <>
+              <div className="ctrl-group">
+                <label className="ctrl-label" htmlFor="cr-title">片名</label>
+                <input id="cr-title" className="ctrl-input" value={filmTitle} onChange={e => setFilmTitle(e.target.value)} />
+              </div>
+              <div className="ctrl-group">
+                <label className="ctrl-label" htmlFor="cr-dir">署名</label>
+                <input id="cr-dir" className="ctrl-input" value={director} onChange={e => setDirector(e.target.value)} />
+              </div>
+              <div className="ctrl-group">
+                <label className="ctrl-label" htmlFor="cr-sub">副行</label>
+                <input id="cr-sub" className="ctrl-input" value={en} onChange={e => setEn(e.target.value)} />
+              </div>
+            </>
+          )}
+
+          {tab === 'roll' && (
+            <>
+              <div className="ctrl-group">
+                <label className="ctrl-label" htmlFor="cr-list">演职员名单</label>
+                <textarea id="cr-list" className="ctrl-textarea" style={{ minHeight: 220 }} value={credits} onChange={e => setCredits(e.target.value)} />
+              </div>
+              <button type="button" className="lab-btn is-primary" onClick={() => setRolling(r => !r)}>
+                {rolling ? <Pause className="icon" style={{ width: 16, height: 16 }} /> : <Play className="icon" style={{ width: 16, height: 16 }} />}
+                {rolling ? '暂停滚动' : '继续滚动'}
+              </button>
+            </>
+          )}
+
+          {tab !== 'roll' && (
+            <button type="button" className="lab-btn is-primary" onClick={exportFrame}>
+              <Download className="icon" style={{ width: 16, height: 16 }} />
+              导出 1920×1080 PNG
+            </button>
+          )}
+        </>
+      }
+      guide={<p>切换「电影字幕」「标题卡」与「演职员表」三个模式，支持上传本地剧照与 2.39:1 宽银幕遮幅导出 1080p 高清 PNG。</p>}
     >
-      <div className="studio-stage">
+      <div className="studio-stage is-darkroom">
         {tab === 'roll' ? (
           <div style={{ width: '100%', aspectRatio: '16/9', background: '#0B0C0E', color: '#F4F2EE', overflow: 'hidden', position: 'relative', display: 'grid', placeItems: 'center' }}>
-            <div style={{ transform: `translateY(${-scrollY}px)`, textAlign: 'center', lineHeight: 2.3, fontSize: 18, letterSpacing: '0.14em', whiteSpace: 'pre-line', fontFamily: 'var(--font-serif)' }}>
+            <div style={{ transform: `translateY(${-scrollY}px)`, textAlign: 'center', lineHeight: 2.3, fontSize: 'clamp(16px, 1.8vw, 22px)', letterSpacing: '0.14em', whiteSpace: 'pre-line', fontFamily: 'var(--font-serif)' }}>
               {credits}
             </div>
           </div>
         ) : (
-          <div className="canvas-frame">
+          <div className="canvas-frame" style={{ background: '#0B0C0E' }}>
             <canvas ref={canvasRef} />
           </div>
         )}
       </div>
-
-      <aside className="studio-rail">
-        {tab === 'subtitle' && (
-          <>
-            <label className="file-label">
-              <Upload className="icon" style={{ width: 15, height: 15 }} />
-              上传剧照
-              <input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; if (f) setPhoto(await readFileAsDataUrl(f, 1600)) }} />
-            </label>
-            <div className="sample-strip">
-              {SAMPLE_PHOTOS.map(s => (
-                <button key={s.id} type="button" className={`sample-thumb${photo === s.src ? ' is-active' : ''}`} onClick={() => setPhoto(s.src)}>
-                  <img src={s.src} alt={s.label} />
-                </button>
-              ))}
-            </div>
-            <div className="ctrl-group">
-              <label className="ctrl-label">画幅</label>
-              <div className="seg-row">
-                {(['2.39', '1.85', '16:9'] as const).map(r => (
-                  <button key={r} type="button" className={`seg-btn${ratio === r ? ' is-active' : ''}`} onClick={() => setRatio(r)}>
-                    {r}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="ctrl-group">
-              <label className="ctrl-label">中文字幕</label>
-              <input className="ctrl-input" value={zh} onChange={e => setZh(e.target.value)} />
-            </div>
-            <div className="ctrl-group">
-              <label className="ctrl-label">外文辅助字幕</label>
-              <input className="ctrl-input" value={en} onChange={e => setEn(e.target.value)} />
-            </div>
-          </>
-        )}
-
-        {tab === 'title' && (
-          <>
-            <div className="ctrl-group">
-              <label className="ctrl-label">片名</label>
-              <input className="ctrl-input" value={filmTitle} onChange={e => setFilmTitle(e.target.value)} />
-            </div>
-            <div className="ctrl-group">
-              <label className="ctrl-label">署名</label>
-              <input className="ctrl-input" value={director} onChange={e => setDirector(e.target.value)} />
-            </div>
-            <div className="ctrl-group">
-              <label className="ctrl-label">副行</label>
-              <input className="ctrl-input" value={en} onChange={e => setEn(e.target.value)} />
-            </div>
-          </>
-        )}
-
-        {tab === 'roll' && (
-          <>
-            <div className="ctrl-group">
-              <label className="ctrl-label">演职员名单</label>
-              <textarea className="ctrl-textarea" style={{ minHeight: 200 }} value={credits} onChange={e => setCredits(e.target.value)} />
-            </div>
-            <button type="button" className="lab-btn is-primary" onClick={() => setRolling(r => !r)}>
-              {rolling ? <Pause className="icon" style={{ width: 15, height: 15 }} /> : <Play className="icon" style={{ width: 15, height: 15 }} />}
-              {rolling ? '暂停滚动' : '继续滚动'}
-            </button>
-          </>
-        )}
-
-        {tab !== 'roll' && (
-          <button
-            type="button"
-            className="lab-btn is-primary"
-            onClick={() => {
-              if (canvasRef.current) {
-                downloadCanvasPng(canvasRef.current, `yuye-credits-${tab}.png`)
-                notify('已导出 1920×1080 剧照 PNG')
-              }
-            }}
-          >
-            <Download className="icon" style={{ width: 15, height: 15 }} />
-            导出 1920×1080 PNG
-          </button>
-        )}
-      </aside>
     </StudioShell>
   )
 }

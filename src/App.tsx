@@ -27,7 +27,7 @@ function LabRouter() {
 
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion:reduce)').matches) return
-    const lenis = new Lenis({ duration: 1.05, smoothWheel: true })
+    const lenis = new Lenis({ duration: 1.0, smoothWheel: true })
     let raf = 0
     const loop = (time: number) => {
       lenis.raf(time)
@@ -68,19 +68,13 @@ function LabRouter() {
 
   return (
     <>
-      <div className="swiss-grid-overlay" aria-hidden="true">
-        <div className="swiss-grid-overlay-inner">
-          {Array.from({ length: 12 }, (_, i) => <i key={i} />)}
-        </div>
-      </div>
-
       <Header />
 
       <main className="lab-main">
         <Suspense
           fallback={
-            <div style={{ padding: '120px 0', textAlign: 'center', fontSize: 13, color: 'var(--muted)' }}>
-              载入实验中…
+            <div style={{ padding: '140px 0', textAlign: 'center', fontSize: 16, color: 'var(--ink-muted)' }}>
+              正在展开实验…
             </div>
           }
         >

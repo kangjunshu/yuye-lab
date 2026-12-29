@@ -4,6 +4,7 @@ import { createNoise2D } from 'simplex-noise'
 import { useLab } from '../state/labStore'
 import { downloadCanvasPng } from '../utils/export'
 import { PaletteSyncBar, StudioShell } from '../components/StudioShell'
+import { Slider } from '../components/ui/Slider'
 
 export function WindLab() {
   const { activePalette, notify } = useLab()
@@ -26,6 +27,7 @@ export function WindLab() {
     if (!c) return
     const ctx = c.getContext('2d')
     if (!ctx) return
+    const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches
     const W = 1200, H = 800
     c.width = W; c.height = H
     const noise2D = createNoise2D()
@@ -84,9 +86,13 @@ export function WindLab() {
         ctx.globalAlpha = 1
         t += 0.0024
       }
+      if (!reduce) raf = requestAnimationFrame(step)
+    }
+    if (reduce) {
+      for (let k = 0; k < 48; k++) step()
+    } else {
       raf = requestAnimationFrame(step)
     }
-    raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
   }, [speed, angle, turbulence, density, paused, colors])
 
@@ -98,10 +104,57 @@ export function WindLab() {
     clearFlagRef.current = true
   }
 
+  const exportWind = () => {
+    if (canvasRef.current) {
+      downloadCanvasPng(canvasRef.current, 'yuye-wind-field.png')
+      notify('已导出风场海报 PNG')
+    }
+  }
+
   return (
-    <StudioShell id="wind">
-      <div className="studio-stage">
-        <div className="canvas-frame">
+    <StudioShell
+      id="wind"
+      variant="canvas-first"
+      controlsTitle="风场参数"
+      mobilePrimaryAction={
+        <button type="button" className="lab-btn" onClick={() => setPaused(p => !p)}>
+          {paused ? <Play className="icon" style={{ width: 16, height: 16 }} /> : <Pause className="icon" style={{ width: 16, height: 16 }} />}
+          {paused ? '继续' : '暂停'}
+        </button>
+      }
+      controls={
+        <>
+          <PaletteSyncBar onApply={() => { setColors([activePalette.colors[0], activePalette.colors[2], activePalette.colors[3]]); clearFlagRef.current = true; notify('已同步当前配色') }} />
+          <div className="seg-row">
+            <button type="button" className="seg-btn" onClick={() => preset('south')}>北部湾南风</button>
+            <button type="button" className="seg-btn" onClick={() => preset('typhoon')}>台风前夕</button>
+            <button type="button" className="seg-btn" onClick={() => preset('autumn')}>秋日微岚</button>
+            <button type="button" className="seg-btn" onClick={() => preset('calm')}>无风静止</button>
+          </div>
+          <Slider label="风速" value={speed} min={0.4} max={7} step={0.2} formatValue={v => v.toFixed(1)} onChange={setSpeed} />
+          <Slider label="风向" value={angle} min={-180} max={180} formatValue={v => `${v}°`} onChange={setAngle} />
+          <Slider label="湍流" value={turbulence} min={0.1} max={1.5} step={0.05} formatValue={v => v.toFixed(2)} onChange={setTurbulence} />
+          <Slider label="流线密度" value={density} min={80} max={420} step={20} onChange={setDensity} />
+          <div className="btn-row">
+            <button type="button" className="lab-btn" onClick={() => setPaused(p => !p)}>
+              {paused ? <Play className="icon" style={{ width: 16, height: 16 }} /> : <Pause className="icon" style={{ width: 16, height: 16 }} />}
+              {paused ? '继续' : '暂停'}
+            </button>
+            <button type="button" className="lab-btn" onClick={() => { clearFlagRef.current = true }}>
+              <RotateCcw className="icon" style={{ width: 16, height: 16 }} />
+              重绘
+            </button>
+            <button type="button" className="lab-btn is-primary" onClick={exportWind}>
+              <Download className="icon" style={{ width: 16, height: 16 }} />
+              导出 PNG
+            </button>
+          </div>
+        </>
+      }
+      guide={<p>在画布上移动手指或鼠标，气流会绕开指针产生局部偏转。通过「simplex-noise」二维噪声生成连续流场，可随时暂停并导出 PNG 画面。</p>}
+    >
+      <div className="studio-stage is-stretch">
+        <div className="canvas-frame" style={{ boxShadow: 'var(--shadow-soft)' }}>
           <canvas
             ref={canvasRef}
             onPointerMove={e => {
@@ -116,55 +169,6 @@ export function WindLab() {
           />
         </div>
       </div>
-
-      <aside className="studio-rail">
-        <PaletteSyncBar onApply={() => { setColors([activePalette.colors[0], activePalette.colors[2], activePalette.colors[3]]); clearFlagRef.current = true; notify('已同步当前配色') }} />
-        <div className="seg-row">
-          <button type="button" className="seg-btn" onClick={() => preset('south')}>北部湾南风</button>
-          <button type="button" className="seg-btn" onClick={() => preset('typhoon')}>台风前夕</button>
-          <button type="button" className="seg-btn" onClick={() => preset('autumn')}>秋日微岚</button>
-          <button type="button" className="seg-btn" onClick={() => preset('calm')}>无风静止</button>
-        </div>
-        <div className="ctrl-group">
-          <label className="ctrl-label">风速 <output className="mono">{speed.toFixed(1)}</output></label>
-          <input type="range" className="ctrl-range" min={0.4} max={7} step={0.2} value={speed} onChange={e => setSpeed(+e.target.value)} />
-        </div>
-        <div className="ctrl-group">
-          <label className="ctrl-label">风向 <output className="mono">{angle}°</output></label>
-          <input type="range" className="ctrl-range" min={-180} max={180} value={angle} onChange={e => setAngle(+e.target.value)} />
-        </div>
-        <div className="ctrl-group">
-          <label className="ctrl-label">湍流 <output className="mono">{turbulence.toFixed(2)}</output></label>
-          <input type="range" className="ctrl-range" min={0.1} max={1.5} step={0.05} value={turbulence} onChange={e => setTurbulence(+e.target.value)} />
-        </div>
-        <div className="ctrl-group">
-          <label className="ctrl-label">密度 <output className="mono">{density}</output></label>
-          <input type="range" className="ctrl-range" min={80} max={420} step={20} value={density} onChange={e => setDensity(+e.target.value)} />
-        </div>
-        <div className="btn-row">
-          <button type="button" className="lab-btn" onClick={() => setPaused(p => !p)}>
-            {paused ? <Play className="icon" style={{ width: 14, height: 14 }} /> : <Pause className="icon" style={{ width: 14, height: 14 }} />}
-            {paused ? '继续' : '暂停'}
-          </button>
-          <button type="button" className="lab-btn" onClick={() => { clearFlagRef.current = true }}>
-            <RotateCcw className="icon" style={{ width: 14, height: 14 }} />
-            重绘
-          </button>
-        </div>
-        <button
-          type="button"
-          className="lab-btn is-primary"
-          onClick={() => {
-            if (canvasRef.current) {
-              downloadCanvasPng(canvasRef.current, 'yuye-wind-field.png')
-              notify('已导出风场海报 PNG')
-            }
-          }}
-        >
-          <Download className="icon" style={{ width: 15, height: 15 }} />
-          导出 PNG
-        </button>
-      </aside>
     </StudioShell>
   )
 }

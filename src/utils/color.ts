@@ -1,3 +1,5 @@
+import { formatHex, oklch as toOklch, parse, wcagContrast } from 'culori'
+
 export interface RGB {
   r: number
   g: number
@@ -10,10 +12,21 @@ export interface HSL {
   l: number
 }
 
+export interface OKLCH {
+  l: number // 0..1
+  c: number // 0..0.37
+  h: number // 0..360
+}
+
 export function normalizeHex(hex: string): string {
+  const parsed = parse(hex.trim())
+  if (parsed) {
+    const h = formatHex(parsed)
+    if (h) return h.toUpperCase()
+  }
   let clean = hex.trim().replace(/[^0-9a-fA-F]/g, '')
   if (clean.length === 3) clean = clean.split('').map(c => c + c).join('')
-  if (clean.length !== 6) return '#1F4068'
+  if (clean.length !== 6) return '#1F4A73'
   return `#${clean.toUpperCase()}`
 }
 
@@ -61,22 +74,24 @@ export function hexToHsl(hex: string): HSL {
   return rgbToHsl(hexToRgb(hex))
 }
 
-export function hexToOklchString(hex: string): string {
-  const { r, g, b } = hexToRgb(hex)
-  const lin = (c: number) => {
-    const s = c / 255
-    return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)
+export function hexToOklch(hex: string): OKLCH {
+  const c = toOklch(normalizeHex(hex))
+  if (!c) return { l: 0.5, c: 0.08, h: 240 }
+  return {
+    l: Math.max(0, Math.min(1, c.l ?? 0.5)),
+    c: Math.max(0, Math.min(0.37, c.c ?? 0)),
+    h: Math.round(((c.h ?? 0) + 360) % 360),
   }
-  const rl = lin(r), gl = lin(g), bl = lin(b)
-  const l = Math.cbrt(0.4122214708 * rl + 0.5363325363 * gl + 0.0514459929 * bl)
-  const m = Math.cbrt(0.2119034982 * rl + 0.6806995451 * gl + 0.1073969566 * bl)
-  const s = Math.cbrt(0.0883024619 * rl + 0.2817188376 * gl + 0.6299787005 * bl)
-  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s
-  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s
-  const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
-  const C = Math.hypot(A, B)
-  const H = ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360
-  return `oklch(${(L * 100).toFixed(1)}% ${C.toFixed(3)} ${Math.round(H)})`
+}
+
+export function oklchToHex({ l, c, h }: OKLCH): string {
+  const out = formatHex({ mode: 'oklch', l, c, h })
+  return (out || '#1F4A73').toUpperCase()
+}
+
+export function hexToOklchString(hex: string): string {
+  const { l, c, h } = hexToOklch(hex)
+  return `oklch(${(l * 100).toFixed(0)}% ${c.toFixed(2)} ${h})`
 }
 
 export function relativeLuminance(hex: string): number {
@@ -89,36 +104,34 @@ export function relativeLuminance(hex: string): number {
 }
 
 export function contrastRatio(hexA: string, hexB: string): number {
-  const l1 = relativeLuminance(hexA)
-  const l2 = relativeLuminance(hexB)
-  const [hi, lo] = l1 > l2 ? [l1, l2] : [l2, l1]
-  return (hi + 0.05) / (lo + 0.05)
+  const ratio = wcagContrast(normalizeHex(hexA), normalizeHex(hexB))
+  return typeof ratio === 'number' && Number.isFinite(ratio) ? ratio : 1
 }
 
 export function readableInkOn(hex: string): string {
-  return relativeLuminance(hex) > 0.42 ? '#16191E' : '#F7F5F0'
+  return contrastRatio('#202020', hex) >= contrastRatio('#F7F6F2', hex) ? '#202020' : '#F7F6F2'
 }
 
 export function generateHarmonyPalette(locked: (string | null)[]): string[] {
   const baseHue = Math.floor(Math.random() * 360)
   const schemes = [
-    [0, 12, 195, 28, 210],
+    [0, 14, 195, 28, 210],
     [0, 8, -28, 155, 200],
-    [0, 18, 210, 35, 215],
-    [0, 4, 180, -35, 205],
+    [0, 18, 212, 34, 218],
+    [0, 4, 178, -32, 205],
   ]
   const offsets = schemes[Math.floor(Math.random() * schemes.length)]
   const fresh = [
-    hslToHex({ h: baseHue + offsets[0], s: 16 + Math.random() * 14, l: 92 + Math.random() * 5 }),
-    hslToHex({ h: baseHue + offsets[1], s: 14 + Math.random() * 16, l: 80 + Math.random() * 10 }),
-    hslToHex({ h: baseHue + offsets[2], s: 32 + Math.random() * 28, l: 30 + Math.random() * 18 }),
-    hslToHex({ h: baseHue + offsets[3], s: 36 + Math.random() * 32, l: 50 + Math.random() * 18 }),
-    hslToHex({ h: baseHue + offsets[4], s: 12 + Math.random() * 12, l: 10 + Math.random() * 8 }),
+    oklchToHex({ l: 0.96 + Math.random() * 0.02, c: 0.008 + Math.random() * 0.012, h: (baseHue + offsets[0] + 360) % 360 }),
+    oklchToHex({ l: 0.85 + Math.random() * 0.06, c: 0.018 + Math.random() * 0.024, h: (baseHue + offsets[1] + 360) % 360 }),
+    oklchToHex({ l: 0.36 + Math.random() * 0.14, c: 0.07 + Math.random() * 0.06, h: (baseHue + offsets[2] + 360) % 360 }),
+    oklchToHex({ l: 0.58 + Math.random() * 0.12, c: 0.08 + Math.random() * 0.07, h: (baseHue + offsets[3] + 360) % 360 }),
+    oklchToHex({ l: 0.18 + Math.random() * 0.06, c: 0.015 + Math.random() * 0.015, h: (baseHue + offsets[4] + 360) % 360 }),
   ]
   return fresh.map((c, i) => (locked[i] ? locked[i]! : c))
 }
 
-/** Real k-means quantization over ImageData pixels */
+/** K-means quantization over ImageData pixels */
 export function extractColorsFromImageData(data: Uint8ClampedArray, k = 5): string[] {
   const pixels: number[][] = []
   const step = Math.max(4, Math.floor(data.length / (4 * 2600)) * 4)
@@ -126,9 +139,8 @@ export function extractColorsFromImageData(data: Uint8ClampedArray, k = 5): stri
     if (data[i + 3] < 180) continue
     pixels.push([data[i], data[i + 1], data[i + 2]])
   }
-  if (pixels.length < k) return ['#F7F5F0', '#D9D3C7', '#1F4068', '#C67A52', '#16191E']
+  if (pixels.length < k) return ['#F7F6F2', '#D9D3C7', '#1F4A73', '#C67A52', '#202020']
 
-  // Deterministic spread initialization
   const centroids: number[][] = []
   for (let i = 0; i < k; i++) {
     const idx = Math.floor((i / k) * pixels.length)
@@ -164,9 +176,7 @@ export function extractColorsFromImageData(data: Uint8ClampedArray, k = 5): stri
     }
   }
 
-  // Sort from lightest (bg) to darkest (ink)
-  const hexes = centroids
+  return centroids
     .map(c => rgbToHex({ r: c[0], g: c[1], b: c[2] }))
     .sort((a, b) => relativeLuminance(b) - relativeLuminance(a))
-  return hexes
 }

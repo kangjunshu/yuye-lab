@@ -7,7 +7,7 @@ import { StudioShell } from '../components/StudioShell'
 export function HoursLab() {
   const { notify } = useLab()
   const [now, setNow] = useState(() => new Date())
-  const [mode, setMode] = useState<'dots' | 'rulers' | 'type'>('dots')
+  const [mode, setMode] = useState<'type' | 'dots' | 'rulers'>('type')
   const stageRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -40,35 +40,35 @@ export function HoursLab() {
   return (
     <StudioShell
       id="hours"
-      fullWidth
+      variant="wide"
       tabs={[
+        { id: 'type', label: '巨幅数字' },
         { id: 'dots', label: '年历点阵' },
         { id: 'rulers', label: '刻度标尺' },
-        { id: 'type', label: '巨幅数字' },
       ]}
       activeTab={mode}
       onTabChange={t => setMode(t as typeof mode)}
+      guide={<p>以年度、月度与今日三个尺度呈现时间的流逝，默认以北海（UTC+8）时间显示。点击「保存此刻快照」可导出当前状态为 PNG 海报。</p>}
     >
       <div
         ref={stageRef}
         style={{
-          border: '1px solid var(--rule)',
-          background: 'var(--paper-card)',
-          padding: 'clamp(28px, 5vw, 64px)',
-          marginTop: 24,
+          background: 'var(--surface)',
+          padding: 'clamp(36px, 6vw, 84px)',
+          marginTop: 28,
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 12, marginBottom: 36 }}>
-          <span className="num" style={{ fontSize: 13, color: 'var(--muted)', letterSpacing: '0.1em' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 16, marginBottom: 48, borderBottom: '1px solid var(--border)', paddingBottom: 16 }}>
+          <span className="num" style={{ fontSize: 15, color: 'var(--ink-muted)' }}>
             {y} · 第 {dayOfYear} / {totalDays} 天
           </span>
-          <span className="num" style={{ fontSize: 14, color: 'var(--ink)' }}>
+          <span className="num" style={{ fontSize: 16, color: 'var(--ink)' }}>
             北海 {timeFmt}
           </span>
         </div>
 
         {mode === 'dots' && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(11px, 1fr))', gap: 6 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(14px, 1fr))', gap: 8 }}>
             {Array.from({ length: totalDays }, (_, i) => {
               const past = i < dayOfYear - 1
               const today = i === dayOfYear - 1
@@ -78,8 +78,8 @@ export function HoursLab() {
                   style={{
                     aspectRatio: '1',
                     borderRadius: '50%',
-                    background: today ? 'var(--dot)' : past ? 'var(--ink)' : 'var(--rule)',
-                    boxShadow: today ? '0 0 8px var(--dot-glow)' : undefined,
+                    background: today ? 'var(--dot)' : past ? 'var(--ink)' : 'var(--border)',
+                    boxShadow: today ? '0 0 10px var(--dot-glow)' : undefined,
                   }}
                 />
               )
@@ -88,18 +88,18 @@ export function HoursLab() {
         )}
 
         {mode === 'rulers' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 36 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 44 }}>
             {[
               ['年度', yearPct],
               ['月度', monthPct],
               ['今日', dayPct],
             ].map(([label, pct]) => (
               <div key={label as string}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-                  <span style={{ fontSize: 14 }}>{label as string}</span>
-                  <span className="num" style={{ fontSize: 14 }}>{(pct as number).toFixed(4)}%</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
+                  <span style={{ fontSize: 18, fontWeight: 500 }}>{label as string}</span>
+                  <span className="num" style={{ fontSize: 20 }}>{(pct as number).toFixed(4)}%</span>
                 </div>
-                <div style={{ height: 14, background: 'var(--paper-tint)', border: '1px solid var(--rule)', position: 'relative' }}>
+                <div style={{ height: 12, background: 'var(--surface-subtle)', position: 'relative' }}>
                   <div style={{ height: '100%', width: `${pct as number}%`, background: 'var(--ink)' }} />
                 </div>
               </div>
@@ -108,11 +108,11 @@ export function HoursLab() {
         )}
 
         {mode === 'type' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-            <div className="num" style={{ fontSize: 'clamp(52px, 11vw, 148px)', lineHeight: 0.94, letterSpacing: '-0.03em' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
+            <div className="num" style={{ fontSize: 'clamp(54px, 11.5vw, 164px)', lineHeight: 0.94, letterSpacing: '-0.03em' }}>
               {yearPct.toFixed(4)}%
             </div>
-            <div style={{ display: 'flex', gap: 36, flexWrap: 'wrap', color: 'var(--muted)', fontSize: 14 }}>
+            <div style={{ display: 'flex', gap: '20px 44px', flexWrap: 'wrap', color: 'var(--ink-secondary)', fontSize: 17 }}>
               <span>本月已过 <strong className="num" style={{ color: 'var(--ink)' }}>{monthPct.toFixed(3)}%</strong></span>
               <span>今日已过 <strong className="num" style={{ color: 'var(--ink)' }}>{dayPct.toFixed(3)}%</strong></span>
               <span>今年剩余 <strong className="num" style={{ color: 'var(--ink)' }}>{totalDays - dayOfYear}</strong> 天</span>
@@ -121,7 +121,7 @@ export function HoursLab() {
         )}
       </div>
 
-      <div style={{ paddingTop: 20 }}>
+      <div style={{ paddingTop: 28 }}>
         <button
           type="button"
           className="lab-btn is-primary"
@@ -132,7 +132,7 @@ export function HoursLab() {
             }
           }}
         >
-          <Download className="icon" style={{ width: 15, height: 15 }} />
+          <Download className="icon" style={{ width: 16, height: 16 }} />
           保存此刻快照 PNG
         </button>
       </div>

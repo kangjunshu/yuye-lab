@@ -3,6 +3,9 @@ import { Download } from 'lucide-react'
 import { useLab } from '../state/labStore'
 import { downloadCanvasPng } from '../utils/export'
 import { PaletteSyncBar, StudioShell } from '../components/StudioShell'
+import { Slider } from '../components/ui/Slider'
+import { Switch } from '../components/ui/Switch'
+import { Collapsible } from '../components/ui/Collapsible'
 
 export function KerningLab() {
   const { activePalette, notify } = useLab()
@@ -89,74 +92,69 @@ export function KerningLab() {
     }
 
     ctx.fillStyle = `${ink}99`
-    ctx.font = '400 20px "DM", sans-serif'
+    ctx.font = '400 22px "DM", sans-serif'
     ctx.fillText(`YUYE LAB · 02 字间   ${fontSize}px / LS ${tracking} / LH ${leading}`, 96, H - 56)
   }, [text, direction, font, fontSize, tracking, leading, showMarginGrid, colors])
 
+  const exportPoster = () => {
+    if (canvasRef.current) {
+      downloadCanvasPng(canvasRef.current, 'yuye-kerning-poster.png')
+      notify('已导出高清排版海报')
+    }
+  }
+
   return (
-    <StudioShell id="kerning">
-      <div className="studio-stage">
-        <div className="canvas-frame" style={{ maxWidth: 460 }}>
+    <StudioShell
+      id="kerning"
+      variant="atelier"
+      mobilePrimaryAction={
+        <button type="button" className="lab-btn" onClick={exportPoster}>
+          <Download className="icon" style={{ width: 16, height: 16 }} />
+          导出海报
+        </button>
+      }
+      controls={
+        <>
+          <PaletteSyncBar onApply={applyPalette} />
+          <div className="ctrl-group">
+            <label className="ctrl-label" htmlFor="kern-text">排版文字</label>
+            <textarea id="kern-text" className="ctrl-textarea" value={text} onChange={e => setText(e.target.value)} />
+          </div>
+          <div className="ctrl-group">
+            <span className="ctrl-label">方向与字体</span>
+            <div className="seg-row">
+              <button type="button" className={`seg-btn${direction === 'vertical' ? ' is-active' : ''}`} onClick={() => setDirection('vertical')}>
+                竖排
+              </button>
+              <button type="button" className={`seg-btn${direction === 'horizontal' ? ' is-active' : ''}`} onClick={() => setDirection('horizontal')}>
+                横排
+              </button>
+              {([['serif', '宋体'], ['sans', '黑体'], ['mono', '等宽']] as const).map(([k, l]) => (
+                <button key={k} type="button" className={`seg-btn${font === k ? ' is-active' : ''}`} onClick={() => setFont(k)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+          <Slider label="字号" value={fontSize} min={26} max={92} formatValue={v => `${v}px`} onChange={setFontSize} />
+          <Collapsible title="字距、行距与网格" defaultOpen>
+            <Slider label="字距" value={tracking} min={0} max={48} formatValue={v => `${v}px`} onChange={setTracking} />
+            <Slider label="行距" value={leading} min={1.1} max={2.6} step={0.05} formatValue={v => v.toFixed(2)} onChange={setLeading} />
+            <Switch label="显示印刷辅助网格" checked={showMarginGrid} onCheckedChange={setShowMarginGrid} />
+          </Collapsible>
+          <button type="button" className="lab-btn is-primary" onClick={exportPoster}>
+            <Download className="icon" style={{ width: 16, height: 16 }} />
+            导出 1200×1600 PNG
+          </button>
+        </>
+      }
+      guide={<p>输入多行汉字即可切换横排或竖排，辅助网格仅用于校对边距与韵律。配色会自动取用「裕野色谱」当前选定组合，点击导出即可得到 1200×1600 高清海报。</p>}
+    >
+      <div className="studio-stage is-neutral">
+        <div className="canvas-frame" style={{ maxWidth: 500, boxShadow: 'var(--shadow-soft)' }}>
           <canvas ref={canvasRef} />
         </div>
       </div>
-
-      <aside className="studio-rail">
-        <PaletteSyncBar onApply={applyPalette} />
-        <div className="ctrl-group">
-          <label className="ctrl-label">排版文字</label>
-          <textarea className="ctrl-textarea" value={text} onChange={e => setText(e.target.value)} />
-        </div>
-        <div className="ctrl-group">
-          <label className="ctrl-label">排版方向</label>
-          <div className="seg-row">
-            <button type="button" className={`seg-btn${direction === 'vertical' ? ' is-active' : ''}`} onClick={() => setDirection('vertical')}>
-              竖排
-            </button>
-            <button type="button" className={`seg-btn${direction === 'horizontal' ? ' is-active' : ''}`} onClick={() => setDirection('horizontal')}>
-              横排
-            </button>
-          </div>
-        </div>
-        <div className="ctrl-group">
-          <label className="ctrl-label">字体</label>
-          <div className="seg-row">
-            {([['serif', '宋体'], ['sans', '黑体'], ['mono', '等宽']] as const).map(([k, l]) => (
-              <button key={k} type="button" className={`seg-btn${font === k ? ' is-active' : ''}`} onClick={() => setFont(k)}>
-                {l}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="ctrl-group">
-          <label className="ctrl-label">字号 <output className="mono">{fontSize}px</output></label>
-          <input type="range" className="ctrl-range" min={26} max={92} value={fontSize} onChange={e => setFontSize(+e.target.value)} />
-        </div>
-        <div className="ctrl-group">
-          <label className="ctrl-label">字距 <output className="mono">{tracking}px</output></label>
-          <input type="range" className="ctrl-range" min={0} max={48} value={tracking} onChange={e => setTracking(+e.target.value)} />
-        </div>
-        <div className="ctrl-group">
-          <label className="ctrl-label">行距 <output className="mono">{leading.toFixed(2)}</output></label>
-          <input type="range" className="ctrl-range" min={1.1} max={2.6} step={0.05} value={leading} onChange={e => setLeading(+e.target.value)} />
-        </div>
-        <button type="button" className={`lab-btn${showMarginGrid ? ' is-active' : ''}`} onClick={() => setShowMarginGrid(v => !v)}>
-          {showMarginGrid ? '隐藏辅助网格' : '显示辅助网格'}
-        </button>
-        <button
-          type="button"
-          className="lab-btn is-primary"
-          onClick={() => {
-            if (canvasRef.current) {
-              downloadCanvasPng(canvasRef.current, 'yuye-kerning-poster.png')
-              notify('已导出高清排版海报')
-            }
-          }}
-        >
-          <Download className="icon" style={{ width: 15, height: 15 }} />
-          导出 1200×1600 PNG
-        </button>
-      </aside>
     </StudioShell>
   )
 }

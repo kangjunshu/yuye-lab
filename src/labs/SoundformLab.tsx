@@ -3,6 +3,7 @@ import { Download, Mic, Pause, Play, Upload } from 'lucide-react'
 import { useLab } from '../state/labStore'
 import { downloadCanvasPng } from '../utils/export'
 import { PaletteSyncBar, StudioShell } from '../components/StudioShell'
+import { Switch } from '../components/ui/Switch'
 
 type Mode = 'rings' | 'bars' | 'ribbon' | 'dots'
 
@@ -103,6 +104,7 @@ export function SoundformLab() {
     if (!c) return
     const ctx = c.getContext('2d')
     if (!ctx) return
+    const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches
     const W = 1200, H = 1600
     c.width = W; c.height = H
     let raf = 0
@@ -121,8 +123,6 @@ export function SoundformLab() {
 
       ctx.fillStyle = bg
       ctx.fillRect(0, 0, W, H)
-      ctx.strokeStyle = `${ink}16`
-      ctx.strokeRect(64, 64, W - 128, H - 128)
 
       const cx = W / 2, cy = H / 2 - 40
       if (mode === 'rings') {
@@ -139,8 +139,8 @@ export function SoundformLab() {
             else ctx.lineTo(x, y)
           }
           ctx.strokeStyle = r % 4 === 0 ? accent : r % 2 === 0 ? primary : ink
-          ctx.lineWidth = r % 4 === 0 ? 2.4 : 1.15
-          ctx.globalAlpha = 0.85 - r * 0.04
+          ctx.lineWidth = r % 4 === 0 ? 2.6 : 1.25
+          ctx.globalAlpha = 0.86 - r * 0.04
           ctx.stroke()
         }
         ctx.globalAlpha = 1
@@ -164,7 +164,7 @@ export function SoundformLab() {
             else ctx.lineTo(x, y)
           }
           ctx.strokeStyle = l === 4 ? accent : l % 2 === 0 ? primary : ink
-          ctx.lineWidth = l === 4 ? 3 : 1.4
+          ctx.lineWidth = l === 4 ? 3 : 1.5
           ctx.stroke()
         }
       } else {
@@ -183,77 +183,86 @@ export function SoundformLab() {
       }
 
       ctx.fillStyle = ink
-      ctx.font = '500 54px "IBM Plex Sans", "Yuye Text SC", sans-serif'
+      ctx.font = '500 56px "IBM Plex Sans", "Yuye Text SC", sans-serif'
       ctx.fillText(title, 96, H - 150)
       ctx.fillStyle = `${ink}99`
-      ctx.font = '400 20px "DM", sans-serif'
-      ctx.fillText(`YUYE LAB · 09 声形   MODE: ${mode.toUpperCase()}`, 96, H - 102)
+      ctx.font = '400 22px "DM", sans-serif'
+      ctx.fillText(`YUYE LAB · 09 声形   ${mode.toUpperCase()}`, 96, H - 102)
 
       if (!frozen) t += 0.025
-      raf = requestAnimationFrame(draw)
+      if (!reduce || playing) raf = requestAnimationFrame(draw)
     }
-    raf = requestAnimationFrame(draw)
+    draw()
     return () => cancelAnimationFrame(raf)
   }, [mode, title, colors, playing, frozen])
 
+  const exportPoster = () => {
+    if (canvasRef.current) {
+      downloadCanvasPng(canvasRef.current, 'yuye-soundform-poster.png')
+      notify('已导出声形海报 PNG')
+    }
+  }
+
   return (
-    <StudioShell id="soundform">
-      <div className="studio-stage">
-        <div className="canvas-frame" style={{ maxWidth: 460 }}>
+    <StudioShell
+      id="soundform"
+      variant="atelier"
+      controlsTitle="音源与版式"
+      mobilePrimaryAction={
+        <button type="button" className="lab-btn" onClick={playing ? stopAll : startSynth}>
+          {playing ? <Pause className="icon" style={{ width: 16, height: 16 }} /> : <Play className="icon" style={{ width: 16, height: 16 }} />}
+          {playing ? '停止' : '内置和声'}
+        </button>
+      }
+      controls={
+        <>
+          <PaletteSyncBar onApply={() => { setColors([...activePalette.colors]); notify('已同步当前配色') }} />
+          <div className="ctrl-group">
+            <span className="ctrl-label">音源（点击触发，绝不自动播放）</span>
+            <div className="btn-row">
+              <button type="button" className="lab-btn is-primary" onClick={playing ? stopAll : startSynth}>
+                {playing ? <Pause className="icon" style={{ width: 16, height: 16 }} /> : <Play className="icon" style={{ width: 16, height: 16 }} />}
+                {playing ? '停止' : '内置和声'}
+              </button>
+              <button type="button" className="lab-btn" onClick={() => void startMic()}>
+                <Mic className="icon" style={{ width: 16, height: 16 }} />
+                麦克风
+              </button>
+              <label className="file-label">
+                <Upload className="icon" style={{ width: 16, height: 16 }} />
+                本地音频
+                <input type="file" accept="audio/*" onChange={e => { const f = e.target.files?.[0]; if (f) startFile(f) }} />
+              </label>
+            </div>
+          </div>
+          <div className="ctrl-group">
+            <span className="ctrl-label">图形版式</span>
+            <div className="seg-row">
+              {([['rings', '同心声环'], ['bars', '瑞士柱阵'], ['ribbon', '墨迹波带'], ['dots', '共振点场']] as const).map(([k, l]) => (
+                <button key={k} type="button" className={`seg-btn${mode === k ? ' is-active' : ''}`} onClick={() => setMode(k)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="ctrl-group">
+            <label className="ctrl-label" htmlFor="sf-title">海报标题</label>
+            <input id="sf-title" className="ctrl-input" value={title} onChange={e => setTitle(e.target.value)} />
+          </div>
+          <Switch label="定格当前帧" checked={frozen} onCheckedChange={setFrozen} />
+          <button type="button" className="lab-btn is-primary" onClick={exportPoster}>
+            <Download className="icon" style={{ width: 16, height: 16 }} />
+            导出 1200×1600 PNG
+          </button>
+        </>
+      }
+      guide={<p>通过 Web Audio API 实时读取频谱并转化为同心声环、柱阵、波带或点场海报。支持内置和声、麦克风输入及本地音频文件，所有音频均在本地处理。</p>}
+    >
+      <div className="studio-stage is-neutral">
+        <div className="canvas-frame" style={{ maxWidth: 480, boxShadow: 'var(--shadow-soft)' }}>
           <canvas ref={canvasRef} />
         </div>
       </div>
-      <aside className="studio-rail">
-        <PaletteSyncBar onApply={() => { setColors([...activePalette.colors]); notify('已同步当前配色') }} />
-        <div className="ctrl-group">
-          <label className="ctrl-label">音源</label>
-          <div className="btn-row">
-            <button type="button" className="lab-btn is-primary" onClick={playing ? stopAll : startSynth}>
-              {playing ? <Pause className="icon" style={{ width: 14, height: 14 }} /> : <Play className="icon" style={{ width: 14, height: 14 }} />}
-              {playing ? '停止' : '内置和声'}
-            </button>
-            <button type="button" className="lab-btn" onClick={() => void startMic()}>
-              <Mic className="icon" style={{ width: 14, height: 14 }} />
-              麦克风
-            </button>
-            <label className="file-label">
-              <Upload className="icon" style={{ width: 14, height: 14 }} />
-              音频文件
-              <input type="file" accept="audio/*" onChange={e => { const f = e.target.files?.[0]; if (f) startFile(f) }} />
-            </label>
-          </div>
-        </div>
-        <div className="ctrl-group">
-          <label className="ctrl-label">算法版式</label>
-          <div className="seg-row">
-            {([['rings', '同心声环'], ['bars', '瑞士柱阵'], ['ribbon', '墨迹波带'], ['dots', '共振点场']] as const).map(([k, l]) => (
-              <button key={k} type="button" className={`seg-btn${mode === k ? ' is-active' : ''}`} onClick={() => setMode(k)}>
-                {l}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="ctrl-group">
-          <label className="ctrl-label">海报标题</label>
-          <input className="ctrl-input" value={title} onChange={e => setTitle(e.target.value)} />
-        </div>
-        <button type="button" className={`lab-btn${frozen ? ' is-active' : ''}`} onClick={() => setFrozen(v => !v)}>
-          {frozen ? '恢复动态' : '定格当前帧'}
-        </button>
-        <button
-          type="button"
-          className="lab-btn is-primary"
-          onClick={() => {
-            if (canvasRef.current) {
-              downloadCanvasPng(canvasRef.current, 'yuye-soundform-poster.png')
-              notify('已导出声形海报 PNG')
-            }
-          }}
-        >
-          <Download className="icon" style={{ width: 15, height: 15 }} />
-          导出 1200×1600 PNG
-        </button>
-      </aside>
     </StudioShell>
   )
 }

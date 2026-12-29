@@ -33,8 +33,8 @@ export function Footer() {
         </div>
 
         <div className="footer-bottom">
-          <span>裕野设计实验室 · 本地计算，静态部署</span>
-          <div style={{ display: 'flex', gap: 20 }}>
+          <span>裕野设计实验室 · 浏览器本地计算与静态归档</span>
+          <div className="footer-bottom-links">
             <a
               href="#/manual"
               onClick={e => {
@@ -42,7 +42,7 @@ export function Footer() {
                 navigate('/manual')
               }}
             >
-              设计规范与手册
+              设计规范
             </a>
             <a href="https://github.com/kangjunshu/yuye-lab" target="_blank" rel="noopener noreferrer">
               GitHub

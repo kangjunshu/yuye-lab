@@ -5,6 +5,8 @@ import { useLab } from '../state/labStore'
 import { hexToRgb } from '../utils/color'
 import { downloadCanvasPng, loadImage, readFileAsDataUrl } from '../utils/export'
 import { PaletteSyncBar, StudioShell } from '../components/StudioShell'
+import { Slider } from '../components/ui/Slider'
+import { Collapsible } from '../components/ui/Collapsible'
 
 export function DarkroomLab() {
   const { activePalette, notify } = useLab()
@@ -149,86 +151,81 @@ export function DarkroomLab() {
     if (name === 'reset') { setExposure(0); setContrast(0); setWarmth(0); setGrain(0); setCa(0); setHalftone(0); setPaper(0); setTintStrength(0) }
   }
 
+  const exportImg = () => {
+    if (canvasRef.current) {
+      downloadCanvasPng(canvasRef.current, 'yuye-darkroom.png')
+      notify('已导出暗房成片 PNG')
+    }
+  }
+
   return (
-    <StudioShell id="darkroom">
-      <div className="studio-stage">
-        <div className="canvas-frame">
-          <canvas ref={canvasRef} />
-        </div>
-        <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ fontSize: 12, color: 'var(--muted)', whiteSpace: 'nowrap' }}>前后对比</span>
-          <input type="range" className="ctrl-range" min={0} max={100} value={split} onChange={e => setSplit(+e.target.value)} />
-        </div>
-      </div>
-
-      <aside className="studio-rail">
-        <PaletteSyncBar onApply={() => setTintStrength(22)} />
-        <label className="file-label">
-          <Upload className="icon" style={{ width: 15, height: 15 }} />
-          上传本地照片
-          <input
-            type="file"
-            accept="image/*"
-            onChange={async e => {
-              const f = e.target.files?.[0]
-              if (f) setSrc(await readFileAsDataUrl(f, 1200))
-            }}
-          />
-        </label>
-        <div className="sample-strip">
-          {SAMPLE_PHOTOS.map(s => (
-            <button key={s.id} type="button" className={`sample-thumb${src === s.src ? ' is-active' : ''}`} onClick={() => setSrc(s.src)}>
-              <img src={s.src} alt={s.label} />
-            </button>
-          ))}
-        </div>
-        <div className="seg-row">
-          <button type="button" className="seg-btn" onClick={() => applyPreset('portra')}>暖负片</button>
-          <button type="button" className="seg-btn" onClick={() => applyPreset('mono')}>印刷网点</button>
-          <button type="button" className="seg-btn" onClick={() => applyPreset('riso')}>孔版纸感</button>
-          <button type="button" className="seg-btn" onClick={() => applyPreset('reset')}>还原</button>
-        </div>
-
-        {[
-          ['曝光', exposure, setExposure, -40, 40],
-          ['反差', contrast, setContrast, -40, 60],
-          ['色温', warmth, setWarmth, -30, 30],
-          ['颗粒', grain, setGrain, 0, 60],
-          ['色散', ca, setCa, 0, 8],
-          ['印刷网点', halftone, setHalftone, 0, 100],
-          ['纸上质感', paper, setPaper, 0, 100],
-          ['色谱染色', tintStrength, setTintStrength, 0, 50],
-        ].map(([label, val, setter, min, max]) => (
-          <div className="ctrl-group" key={label as string}>
-            <label className="ctrl-label">
-              {label as string}
-              <output className="mono">{val as number}</output>
-            </label>
-            <input
-              type="range"
-              className="ctrl-range"
-              min={min as number}
-              max={max as number}
-              value={val as number}
-              onChange={e => (setter as (n: number) => void)(+e.target.value)}
-            />
-          </div>
-        ))}
-
-        <button
-          type="button"
-          className="lab-btn is-primary"
-          onClick={() => {
-            if (canvasRef.current) {
-              downloadCanvasPng(canvasRef.current, 'yuye-darkroom.png')
-              notify('已导出暗房成片 PNG')
-            }
-          }}
-        >
-          <Download className="icon" style={{ width: 15, height: 15 }} />
-          导出高清 PNG
+    <StudioShell
+      id="darkroom"
+      variant="atelier"
+      controlsTitle="显影参数"
+      mobilePrimaryAction={
+        <button type="button" className="lab-btn" onClick={exportImg}>
+          <Download className="icon" style={{ width: 16, height: 16 }} />
+          导出 PNG
         </button>
-      </aside>
+      }
+      controls={
+        <>
+          <PaletteSyncBar onApply={() => setTintStrength(22)} />
+          <label className="file-label">
+            <Upload className="icon" style={{ width: 16, height: 16 }} />
+            上传本地照片
+            <input
+              type="file"
+              accept="image/*"
+              onChange={async e => {
+                const f = e.target.files?.[0]
+                if (f) setSrc(await readFileAsDataUrl(f, 1200))
+              }}
+            />
+          </label>
+          <div className="sample-strip">
+            {SAMPLE_PHOTOS.map(s => (
+              <button key={s.id} type="button" className={`sample-thumb${src === s.src ? ' is-active' : ''}`} onClick={() => setSrc(s.src)}>
+                <img src={s.src} alt={s.label} />
+              </button>
+            ))}
+          </div>
+          <div className="seg-row">
+            <button type="button" className="seg-btn" onClick={() => applyPreset('portra')}>暖负片</button>
+            <button type="button" className="seg-btn" onClick={() => applyPreset('mono')}>印刷网点</button>
+            <button type="button" className="seg-btn" onClick={() => applyPreset('riso')}>孔版纸感</button>
+            <button type="button" className="seg-btn" onClick={() => applyPreset('reset')}>还原</button>
+          </div>
+
+          <Slider label="曝光" value={exposure} min={-40} max={40} onChange={setExposure} />
+          <Slider label="反差" value={contrast} min={-40} max={60} onChange={setContrast} />
+          <Slider label="色温" value={warmth} min={-30} max={30} onChange={setWarmth} />
+          <Slider label="颗粒" value={grain} min={0} max={60} onChange={setGrain} />
+
+          <Collapsible title="色散、网点与纸质">
+            <Slider label="色散" value={ca} min={0} max={8} onChange={setCa} />
+            <Slider label="印刷网点" value={halftone} min={0} max={100} onChange={setHalftone} />
+            <Slider label="纸上质感" value={paper} min={0} max={100} onChange={setPaper} />
+            <Slider label="色谱染色" value={tintStrength} min={0} max={50} onChange={setTintStrength} />
+          </Collapsible>
+
+          <button type="button" className="lab-btn is-primary" onClick={exportImg}>
+            <Download className="icon" style={{ width: 16, height: 16 }} />
+            导出高清 PNG
+          </button>
+        </>
+      }
+      guide={<p>所有影像处理均在本地 Canvas 完成，不会上传任何照片。拖动下方对比条可实时查看原片与显影结果差异；开启「印刷网点」后会依据当前色谱底纸与墨色生成半调圆点。</p>}
+    >
+      <div className="studio-stage is-stretch">
+        <div className="studio-stage is-darkroom">
+          <div className="canvas-frame" style={{ background: 'transparent' }}>
+            <canvas ref={canvasRef} />
+          </div>
+        </div>
+        <Slider label="前后对比分割" value={split} min={0} max={100} formatValue={v => `${v}%`} onChange={setSplit} />
+      </div>
     </StudioShell>
   )
 }

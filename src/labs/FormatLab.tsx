@@ -3,6 +3,7 @@ import { Copy, Download, Upload } from 'lucide-react'
 import { useLab } from '../state/labStore'
 import { downloadCanvasPng } from '../utils/export'
 import { StudioShell } from '../components/StudioShell'
+import { Slider } from '../components/ui/Slider'
 
 const PAPER_FORMATS = [
   { name: 'A3', w: 297, h: 420 },
@@ -39,6 +40,7 @@ export function FormatLab() {
 
   const grad = useMemo(() => solarGradient(hour), [hour])
   const gradCss = `linear-gradient(160deg, ${grad[0]} 0%, ${grad[1]} 52%, ${grad[2]} 100%)`
+  const hourStr = `${String(Math.floor(hour)).padStart(2, '0')}:${String(Math.round((hour % 1) * 60)).padStart(2, '0')}`
 
   const extractVideoFrames = async (file: File) => {
     setFrameStatus('正在抽帧…')
@@ -62,10 +64,10 @@ export function FormatLab() {
       await new Promise<void>(res => { video.onseeked = () => res() })
       ctx.drawImage(video, 0, 0, c.width, c.height)
       ctx.fillStyle = 'rgba(0,0,0,0.55)'
-      ctx.fillRect(10, 232, 74, 28)
+      ctx.fillRect(10, 230, 82, 30)
       ctx.fillStyle = '#fff'
-      ctx.font = '13px monospace'
-      ctx.fillText(`${t.toFixed(1)}s`, 18, 251)
+      ctx.font = '15px monospace'
+      ctx.fillText(`${t.toFixed(1)}s`, 18, 250)
       out.push(c.toDataURL('image/jpeg', 0.85))
     }
     URL.revokeObjectURL(url)
@@ -81,9 +83,9 @@ export function FormatLab() {
     g.addColorStop(0, grad[0]); g.addColorStop(0.52, grad[1]); g.addColorStop(1, grad[2])
     ctx.fillStyle = g
     ctx.fillRect(0, 0, 1200, 1600)
-    ctx.fillStyle = 'rgba(255,255,255,0.88)'
-    ctx.font = '400 22px "DM", sans-serif'
-    ctx.fillText(`SOLAR SPECTRUM · ${String(Math.floor(hour)).padStart(2, '0')}:${String(Math.round((hour % 1) * 60)).padStart(2, '0')}`, 72, 1510)
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'
+    ctx.font = '400 26px "DM", sans-serif'
+    ctx.fillText(`SOLAR SPECTRUM · ${hourStr}`, 72, 1510)
     downloadCanvasPng(c, 'yuye-spectrum.png')
     notify('已导出光谱海报 PNG')
   }
@@ -91,87 +93,94 @@ export function FormatLab() {
   return (
     <StudioShell
       id="format"
-      fullWidth={tab === 'scale'}
+      variant={tab === 'scale' ? 'wide' : 'atelier'}
+      controlsTitle={tab === 'spectrum' ? '昼夜时刻' : '视频抽帧'}
       tabs={[
-        { id: 'spectrum', label: '光谱' },
+        { id: 'spectrum', label: '昼夜光谱' },
         { id: 'scale', label: '尺度与栅格' },
         { id: 'frames', label: '帧间抽帧' },
       ]}
       activeTab={tab}
       onTabChange={t => setTab(t as typeof tab)}
-    >
-      {tab === 'spectrum' && (
-        <>
-          <div className="studio-stage">
-            <div style={{ width: '100%', maxWidth: 480, aspectRatio: '3/4', background: gradCss, border: '1px solid var(--rule)', position: 'relative' }}>
-              <span className="num" style={{ position: 'absolute', left: 22, bottom: 20, color: '#fff', fontSize: 13, letterSpacing: '0.08em', textShadow: '0 1px 4px rgba(0,0,0,0.28)' }}>
-                {String(Math.floor(hour)).padStart(2, '0')}:{String(Math.round((hour % 1) * 60)).padStart(2, '0')}
-              </span>
-            </div>
-            <canvas ref={sheetRef} hidden />
-          </div>
-          <aside className="studio-rail">
-            <div className="ctrl-group">
-              <label className="ctrl-label">时刻 <output className="num">{String(Math.floor(hour)).padStart(2, '0')}:{String(Math.round((hour % 1) * 60)).padStart(2, '0')}</output></label>
-              <input type="range" className="ctrl-range" min={0} max={23.9} step={0.1} value={hour} onChange={e => setHour(+e.target.value)} />
-            </div>
+      controls={
+        tab === 'spectrum' ? (
+          <>
+            <Slider label="时刻" value={hour} min={0} max={23.9} step={0.1} formatValue={() => hourStr} onChange={setHour} />
             <div className="seg-row">
               {([[5.5, '破晓'], [11, '正午'], [17.5, '暮色'], [22.5, '深夜']] as const).map(([h, l]) => (
                 <button key={l} type="button" className="seg-btn" onClick={() => setHour(h)}>{l}</button>
               ))}
             </div>
             <button type="button" className="lab-btn" onClick={() => { void navigator.clipboard?.writeText(`background: ${gradCss};`); notify('已复制渐变 CSS') }}>
-              <Copy className="icon" style={{ width: 14, height: 14 }} />
+              <Copy className="icon" style={{ width: 16, height: 16 }} />
               复制 CSS
             </button>
             <button type="button" className="lab-btn is-primary" onClick={exportSpectrum}>
-              <Download className="icon" style={{ width: 14, height: 14 }} />
+              <Download className="icon" style={{ width: 16, height: 16 }} />
               导出海报 PNG
             </button>
-          </aside>
-        </>
+          </>
+        ) : tab === 'frames' ? (
+          <>
+            <label className="file-label">
+              <Upload className="icon" style={{ width: 16, height: 16 }} />
+              选择本地视频
+              <input type="file" accept="video/*" onChange={e => { const f = e.target.files?.[0]; if (f) void extractVideoFrames(f) }} />
+            </label>
+            <p style={{ fontSize: 15, color: 'var(--ink-secondary)', lineHeight: 1.75 }}>
+              {frameStatus}。视频完全在本地浏览器解码，不会上传至任何服务器。
+            </p>
+          </>
+        ) : undefined
+      }
+      guide={<p>「昼夜光谱」根据 24 小时天色变化生成渐变海报并复制 CSS；「尺度与栅格」直观对比 ISO 纸张与电影画幅；「帧间抽帧」可从本地视频均匀截取 6 张分镜画面。</p>}
+    >
+      {tab === 'spectrum' && (
+        <div className="studio-stage is-neutral">
+          <div style={{ width: '100%', maxWidth: 480, aspectRatio: '3/4', background: gradCss, position: 'relative', boxShadow: 'var(--shadow-soft)' }}>
+            <span className="num" style={{ position: 'absolute', left: 26, bottom: 24, color: '#fff', fontSize: 16, textShadow: '0 1px 6px rgba(0,0,0,0.32)' }}>
+              {hourStr}
+            </span>
+          </div>
+          <canvas ref={sheetRef} hidden />
+        </div>
       )}
 
       {tab === 'scale' && (
-        <div style={{ padding: '28px 0', display: 'flex', flexDirection: 'column', gap: 40 }}>
+        <div style={{ padding: '32px 0', display: 'flex', flexDirection: 'column', gap: 56 }}>
           <div>
-            <div className="ctrl-label" style={{ marginBottom: 16 }}>ISO 纸张等比对比</div>
-            <div style={{ display: 'flex', gap: 20, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+            <h2 style={{ fontSize: 'var(--text-module)', fontWeight: 500, marginBottom: 24 }}>ISO 纸张等比对比</h2>
+            <div style={{ display: 'flex', gap: 24, alignItems: 'flex-end', flexWrap: 'wrap' }}>
               {PAPER_FORMATS.map(p => (
-                <div key={p.name} style={{ width: p.w * 0.56, height: p.h * 0.56, border: '1px solid var(--ink)', background: 'var(--paper-card)', padding: 10, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                  <strong className="num" style={{ fontSize: 13 }}>{p.name}</strong>
-                  <span className="num" style={{ fontSize: 10.5, color: 'var(--muted)' }}>{p.w}×{p.h}mm</span>
+                <div key={p.name} style={{ width: p.w * 0.62, height: p.h * 0.62, background: 'var(--surface)', border: '1px solid var(--ink)', padding: 14, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                  <strong className="num" style={{ fontSize: 16 }}>{p.name}</strong>
+                  <span className="num" style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{p.w}×{p.h}mm</span>
                 </div>
               ))}
             </div>
           </div>
 
           <div>
-            <div className="ctrl-label" style={{ marginBottom: 16 }}>电影画幅比例</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
+            <h2 style={{ fontSize: 'var(--text-module)', fontWeight: 500, marginBottom: 24 }}>电影画幅比例</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 24 }}>
               {CINEMA_RATIOS.map(c => (
-                <div key={c.name} style={{ border: '1px solid var(--rule-strong)', background: 'var(--paper-card)', padding: 14 }}>
-                  <div style={{ width: '100%', aspectRatio: String(c.r), border: '1px solid var(--ink)', display: 'grid', placeItems: 'center', fontSize: 12, color: 'var(--muted)' }}>
-                    {c.name}
-                  </div>
+                <div key={c.name} style={{ width: '100%', aspectRatio: String(c.r), border: '1.5px solid var(--ink)', background: 'var(--surface)', display: 'grid', placeItems: 'center', fontSize: 15, color: 'var(--ink-secondary)' }}>
+                  {c.name}
                 </div>
               ))}
             </div>
           </div>
 
-          <div style={{ border: '1px solid var(--rule)', padding: 24, background: 'var(--paper-card)' }}>
-            <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', marginBottom: 20 }}>
-              <label className="ctrl-label" style={{ gap: 12 }}>列数 <output className="num">{cols}</output>
-                <input type="range" className="ctrl-range" style={{ width: 120 }} min={4} max={16} value={cols} onChange={e => setCols(+e.target.value)} />
-              </label>
-              <label className="ctrl-label" style={{ gap: 12 }}>间距 <output className="num">{gutter}px</output>
-                <input type="range" className="ctrl-range" style={{ width: 120 }} min={0} max={40} value={gutter} onChange={e => setGutter(+e.target.value)} />
-              </label>
-              <button type="button" className="seg-btn" onClick={() => { void navigator.clipboard?.writeText(`display: grid; grid-template-columns: repeat(${cols}, minmax(0, 1fr)); gap: ${gutter}px;`); notify('已复制网格 CSS') }}>
+          <div style={{ borderTop: '1px solid var(--border-strong)', paddingTop: 32 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 24, alignItems: 'end', marginBottom: 28 }}>
+              <Slider label="列数" value={cols} min={4} max={16} onChange={setCols} />
+              <Slider label="列间距" value={gutter} min={0} max={40} formatValue={v => `${v}px`} onChange={setGutter} />
+              <button type="button" className="lab-btn" style={{ width: 'fit-content' }} onClick={() => { void navigator.clipboard?.writeText(`display: grid; grid-template-columns: repeat(${cols}, minmax(0, 1fr)); gap: ${gutter}px;`); notify('已复制网格 CSS') }}>
+                <Copy className="icon" style={{ width: 16, height: 16 }} />
                 复制 Grid CSS
               </button>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: gutter, height: 120 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: gutter, height: 128 }}>
               {Array.from({ length: cols }, (_, i) => (
                 <div key={i} style={{ background: 'var(--brand-soft)', border: '1px solid var(--brand)' }} />
               ))}
@@ -181,31 +190,19 @@ export function FormatLab() {
       )}
 
       {tab === 'frames' && (
-        <>
-          <div className="studio-stage" style={{ alignItems: 'stretch' }}>
-            {frames.length === 0 ? (
-              <div style={{ border: '1px dashed var(--rule-strong)', padding: 48, textAlign: 'center', color: 'var(--muted)', fontSize: 14 }}>
-                {frameStatus}
-              </div>
-            ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
-                {frames.map((src, i) => (
-                  <img key={i} src={src} alt={`帧 ${i + 1}`} style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', border: '1px solid var(--rule)' }} />
-                ))}
-              </div>
-            )}
-          </div>
-          <aside className="studio-rail">
-            <label className="file-label">
-              <Upload className="icon" style={{ width: 15, height: 15 }} />
-              选择本地视频
-              <input type="file" accept="video/*" onChange={e => { const f = e.target.files?.[0]; if (f) void extractVideoFrames(f) }} />
-            </label>
-            <div style={{ fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.7 }}>
-              {frameStatus}。视频完全在本地浏览器解码，不会上传服务器。
+        <div className="studio-stage is-stretch">
+          {frames.length === 0 ? (
+            <div style={{ borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', padding: '64px 24px', textAlign: 'center', color: 'var(--ink-muted)', fontSize: 16 }}>
+              {frameStatus}
             </div>
-          </aside>
-        </>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
+              {frames.map((src, i) => (
+                <img key={i} src={src} alt={`帧 ${i + 1}`} style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover' }} />
+              ))}
+            </div>
+          )}
+        </div>
       )}
     </StudioShell>
   )

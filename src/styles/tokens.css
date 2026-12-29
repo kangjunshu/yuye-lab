@@ -1,159 +1,139 @@
-@font-face {
-  font-family: "Tall";
-  src: url("../fonts/tall.woff") format("woff");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "DM";
-  src: url("../fonts/dm-sans.woff") format("woff");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "IBM Plex Sans";
-  src: url("../fonts/plex-400.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "IBM Plex Sans";
-  src: url("../fonts/plex-450.woff2") format("woff2");
-  font-weight: 450;
-  font-display: swap;
-}
-@font-face {
-  font-family: "IBM Plex Sans";
-  src: url("../fonts/plex-500.woff2") format("woff2");
-  font-weight: 500;
-  font-display: swap;
-}
-@font-face {
-  font-family: "IBM Plex Sans";
-  src: url("../fonts/plex-600.woff2") format("woff2");
-  font-weight: 600;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Yuye Text SC";
-  src: url("../fonts/plex-sc-400.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Yuye Text SC";
-  src: url("../fonts/plex-sc-450.woff2") format("woff2");
-  font-weight: 450;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Yuye Text SC";
-  src: url("../fonts/plex-sc-500.woff2") format("woff2");
-  font-weight: 500;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Yuye Text SC";
-  src: url("../fonts/plex-sc-600.woff2") format("woff2");
-  font-weight: 600;
-  font-display: swap;
-}
+/* =========================================================
+ * YUYE LAB — Unified Design Tokens
+ * Editorial Swiss Typography / Independent Design Studio
+ * ========================================================= */
 
 :root {
-  /* Warm rice-paper ground & low-saturation deep-blue brand */
-  --paper: #F7F5F0;
-  --paper-card: #FCFBF8;
-  --paper-tint: #EFECE4;
-  --ink: #16191E;
-  --ink-soft: #3C424B;
-  --muted: #646B74;
-  --rule: rgba(22, 25, 30, 0.11);
-  --rule-strong: rgba(22, 25, 30, 0.24);
-  --brand: #1F4068;
-  --brand-soft: rgba(31, 64, 104, 0.08);
-  --dot: hsl(207 90% 54%);
-  --dot-glow: hsla(207, 90%, 54%, 0.34);
+  /* Color Palette — Light Warm Paper */
+  --bg: #F7F6F2;
+  --surface: #FCFBF8;
+  --surface-subtle: #EFECE6;
+  --neutral-stage: #EFEEEC;
 
-  /* Typography */
+  --ink: #202020;
+  --ink-secondary: #52524F;
+  --ink-muted: #6E6E69;
+
+  --border: #E3E1DB;
+  --border-strong: #C9C5BC;
+
+  --brand: #1F4A73;
+  --brand-hover: #173A5B;
+  --brand-soft: rgba(31, 74, 115, 0.08);
+  --dot: #1E90F0;
+  --dot-glow: rgba(30, 144, 240, 0.34);
+
+  /* Backward-compatible semantic aliases */
+  --paper: var(--bg);
+  --paper-card: var(--surface);
+  --paper-tint: var(--surface-subtle);
+  --ink-soft: var(--ink-secondary);
+  --muted: var(--ink-muted);
+  --rule: var(--border);
+  --rule-strong: var(--border-strong);
+
+  /* Typography Families */
   --font-brand: "Tall", "DM", sans-serif;
   --font-num: "DM", "IBM Plex Sans", monospace;
   --font-sans: "IBM Plex Sans", "Yuye Text SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --font-serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "PMingLiU", Georgia, serif;
+  --font-serif: "Songti SC", "STSong", "Noto Serif SC", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
   --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 
-  /* Swiss Grid & Layout */
-  --col: clamp(310px, 89vw, 1380px);
-  --gutter: clamp(16px, 2vw, 28px);
+  /* Responsive Typography Scale (clamp) */
+  --text-hero: clamp(42px, 5.8vw, 88px);
+  --text-page: clamp(32px, 4.1vw, 58px);
+  --text-section: clamp(26px, 2.5vw, 38px);
+  --text-module: clamp(22px, 1.8vw, 26px);
+  --text-body: clamp(16px, 1.05vw, 18px);
+  --text-ui: 15px;
+  --text-input: 16px;
+  --text-helper: 13.5px;
+  --text-meta: 13px;
+
+  /* Line Heights */
+  --lh-tight: 1.08;
+  --lh-title: 1.22;
+  --lh-body: 1.75;
+  --lh-reading: 1.88;
+
+  /* 4px / 8px Spacing Scale */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+  --sp-24: 96px;
+
+  /* Layout & Grid */
+  --max-page: 1380px;
+  --max-reading: 740px;
+  --col: min(100% - 48px, var(--max-page));
+  --gutter: clamp(18px, 2.4vw, 32px);
   --header-h: 72px;
+
+  /* Shape & Elevation (restrained) */
   --radius: 2px;
+  --radius-sm: 2px;
+  --radius-full: 999px;
+  --shadow-soft: 0 12px 32px rgba(24, 24, 22, 0.06);
+  --shadow-float: 0 16px 48px rgba(20, 20, 18, 0.12);
+
+  /* Motion */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 260ms;
+  --dur-page: 380ms;
 
   color-scheme: light;
 }
 
 :root[data-mode="dark"] {
-  --paper: #111316;
-  --paper-card: #171A1E;
-  --paper-tint: #1E2228;
-  --ink: #EAE7DF;
-  --ink-soft: #C2C5CA;
-  --muted: #8E959F;
-  --rule: rgba(234, 231, 223, 0.11);
-  --rule-strong: rgba(234, 231, 223, 0.24);
-  --brand: #7FA8D9;
-  --brand-soft: rgba(127, 168, 217, 0.12);
+  --bg: #121315;
+  --surface: #181A1E;
+  --surface-subtle: #202329;
+  --neutral-stage: #1B1B1B;
+
+  --ink: #ECEAE3;
+  --ink-secondary: #B4B2AA;
+  --ink-muted: #8E8C84;
+
+  --border: #2B2E35;
+  --border-strong: #414651;
+
+  --brand: #84B0DC;
+  --brand-hover: #A1C4E8;
+  --brand-soft: rgba(132, 176, 220, 0.14);
+
+  --shadow-soft: 0 16px 40px rgba(0, 0, 0, 0.28);
+  --shadow-float: 0 24px 64px rgba(0, 0, 0, 0.45);
+
   color-scheme: dark;
 }
 
-/* Subtle paper grain overlay */
+/* Subtle paper grain — restrained, never hinders reading */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: 999;
-  pointer-events: none;
-  opacity: 0.032;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 200px 200px;
-}
-:root[data-mode="dark"] body::before {
-  opacity: 0.04;
-}
-
-/* Toggleable 12-column Swiss Grid overlay */
-.swiss-grid-overlay {
-  display: none;
-  position: fixed;
-  inset: 0;
   z-index: 900;
   pointer-events: none;
+  opacity: 0.022;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
 }
-html.show-grid .swiss-grid-overlay {
-  display: flex;
-  justify-content: center;
+
+:root[data-mode="dark"] body::before {
+  opacity: 0.028;
 }
-.swiss-grid-overlay-inner {
-  width: var(--col);
-  height: 100%;
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--gutter);
-}
-.swiss-grid-overlay-inner i {
-  display: block;
-  height: 100%;
-  background: rgba(31, 64, 104, 0.045);
-  border-inline: 1px solid rgba(31, 64, 104, 0.14);
-}
-:root[data-mode="dark"] .swiss-grid-overlay-inner i {
-  background: rgba(127, 168, 217, 0.045);
-  border-inline: 1px solid rgba(127, 168, 217, 0.14);
-}
+
 @media (max-width: 768px) {
-  .swiss-grid-overlay-inner {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .swiss-grid-overlay-inner i:nth-child(n + 5) {
-    display: none;
+  :root {
+    --col: min(100% - 36px, var(--max-page));
+    --header-h: 64px;
+    --text-ui: 15.5px;
+    --text-helper: 13.5px;
   }
 }

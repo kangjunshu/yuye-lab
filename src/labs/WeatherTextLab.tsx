@@ -4,6 +4,9 @@ import { createNoise2D } from 'simplex-noise'
 import { useLab } from '../state/labStore'
 import { downloadCanvasPng, recordCanvasClip, supportsCanvasVideoRecording } from '../utils/export'
 import { PaletteSyncBar, StudioShell } from '../components/StudioShell'
+import { Slider } from '../components/ui/Slider'
+import { Switch } from '../components/ui/Switch'
+import { Collapsible } from '../components/ui/Collapsible'
 
 type WeatherKind = 'wind' | 'rain' | 'snow' | 'fog' | 'sun' | 'wave' | 'night'
 
@@ -109,7 +112,6 @@ export function WeatherTextLab() {
       ctx.fillStyle = bg
       ctx.fillRect(0, 0, W, H)
 
-      // Atmospheric background cues (minimal, editorial)
       if (weather === 'sun') {
         const angleX = (sunAngle - 0.5) * W * 0.9
         const g = ctx.createLinearGradient(angleX, 0, angleX + 520, H)
@@ -118,7 +120,6 @@ export function WeatherTextLab() {
         g.addColorStop(1, 'rgba(255, 255, 255, 0)')
         ctx.fillStyle = g
         ctx.fillRect(0, 0, W, H)
-        // Window mullion light band
         ctx.save()
         ctx.fillStyle = `rgba(255, 245, 222, ${0.28 * intensity})`
         ctx.transform(1, 0, -0.35 + sunAngle * 0.7, 1, 0, 0)
@@ -142,7 +143,6 @@ export function WeatherTextLab() {
         }
       }
 
-      // Compute glyph positions
       const lines = text.split('\n')
       const fs = fontSize * 1.28
       const lh = fs * 1.9
@@ -181,7 +181,6 @@ export function WeatherTextLab() {
         snowAccumRef.current = Math.min(1, snowAccumRef.current + 0.0022 * speed * intensity)
       }
 
-      // Draw each glyph physically reacting to weather
       for (const g of glyphs) {
         let gx = g.x
         let gy = g.y
@@ -200,7 +199,6 @@ export function WeatherTextLab() {
           const wet = noise2D(g.idx * 0.6, t * 0.4) * 0.5 + 0.5
           gx += Math.sin(t * 3 + g.y * 0.05) * 1.8 * intensity
           gy += wet * 4 * intensity
-          // Wet ink bleed halo
           ctx.save()
           ctx.globalAlpha = 0.14 * intensity
           ctx.filter = `blur(${2.5 + wet * 4 * intensity}px)`
@@ -232,7 +230,7 @@ export function WeatherTextLab() {
           const dist = Math.hypot(gx - lx, gy - ly)
           const radius = 260 + intensity * 160
           const glow = Math.max(0, 1 - dist / radius)
-          alpha = 0.2 + glow * 0.8
+          alpha = 0.22 + glow * 0.78
         }
 
         ctx.save()
@@ -244,7 +242,6 @@ export function WeatherTextLab() {
         ctx.textAlign = 'center'
         ctx.fillText(g.ch, 0, 0)
 
-        // Snow frost cap settling onto upper edge of each character
         if (weather === 'snow' && snowAccumRef.current > 0.05) {
           ctx.fillStyle = `rgba(255, 255, 255, ${0.88 * snowAccumRef.current})`
           const w = ctx.measureText(g.ch).width * 0.78
@@ -256,7 +253,6 @@ export function WeatherTextLab() {
         ctx.restore()
       }
 
-      // Secondary subtle atmospheric layers
       if (weather === 'rain') {
         ctx.strokeStyle = `${accent}42`
         ctx.lineWidth = 1
@@ -301,7 +297,6 @@ export function WeatherTextLab() {
         ctx.fillRect(0, 0, W, H)
       }
 
-      // Subtle paper grain dots
       if (paperGrain) {
         ctx.fillStyle = isNight ? 'rgba(255,255,255,0.03)' : 'rgba(22,25,30,0.03)'
         for (let i = 0; i < 160; i++) {
@@ -309,11 +304,10 @@ export function WeatherTextLab() {
         }
       }
 
-      // Colophon
-      ctx.fillStyle = isNight ? 'rgba(236,231,218,0.38)' : `${ink}55`
-      ctx.font = '400 15px "DM", sans-serif'
+      ctx.fillStyle = isNight ? 'rgba(236,231,218,0.48)' : `${ink}66`
+      ctx.font = '400 18px "DM", sans-serif'
       ctx.textAlign = 'left'
-      ctx.fillText(`YUYE LAB · 13 文字的天气   ${WEATHER_OPTIONS.find(o => o.id === weather)?.label}`, 48, H - 36)
+      ctx.fillText(`YUYE LAB · 13 文字的天气   ${WEATHER_OPTIONS.find(o => o.id === weather)?.label}`, 48, H - 38)
 
       t += 0.016 * speed
       if (!reduce) raf = requestAnimationFrame(draw)
@@ -326,7 +320,7 @@ export function WeatherTextLab() {
   const handleRecord = () => {
     if (!canvasRef.current || recording) return
     if (!supportsCanvasVideoRecording()) {
-      notify('当前浏览器不支持 Canvas 录制，已改为 PNG 导出')
+      notify('当前浏览器不支持录制，已改为 PNG 导出')
       downloadCanvasPng(canvasRef.current, `yuye-weather-${weather}.png`)
       return
     }
@@ -354,13 +348,93 @@ export function WeatherTextLab() {
     }
   }
 
+  const exportPng = () => {
+    if (canvasRef.current) {
+      downloadCanvasPng(canvasRef.current, `yuye-weather-${weather}.png`)
+      notify('已导出此刻 PNG')
+    }
+  }
+
   return (
-    <StudioShell id="weather">
-      <div className="studio-stage">
+    <StudioShell
+      id="weather"
+      variant="atelier"
+      controlsTitle="气象与排版"
+      mobilePrimaryAction={
+        <button type="button" className="lab-btn" onClick={exportPng}>
+          <Download className="icon" style={{ width: 16, height: 16 }} />
+          导出 PNG
+        </button>
+      }
+      controls={
+        <>
+          <PaletteSyncBar onApply={() => { setPaletteColors([activePalette.colors[0], activePalette.colors[4], activePalette.colors[2]]); notify('已同步当前配色') }} />
+
+          <div className="ctrl-group">
+            <span className="ctrl-label">气象环境</span>
+            <div className="seg-row">
+              {WEATHER_OPTIONS.map(w => (
+                <button
+                  key={w.id}
+                  type="button"
+                  className={`seg-btn${weather === w.id ? ' is-active' : ''}`}
+                  onClick={() => setWeather(w.id)}
+                >
+                  {w.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="ctrl-group">
+            <label className="ctrl-label" htmlFor="wt-text">文字内容</label>
+            <div className="seg-row">
+              {POEMS.map(p => (
+                <button key={p.label} type="button" className="seg-btn" onClick={() => setText(p.text)}>
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            <textarea id="wt-text" className="ctrl-textarea" value={text} onChange={e => setText(e.target.value)} />
+          </div>
+
+          <Collapsible title="排版、强度与纸质">
+            <div className="seg-row">
+              {([['center', '居中'], ['horizontal', '横排'], ['vertical', '竖排']] as const).map(([k, l]) => (
+                <button key={k} type="button" className={`seg-btn${layout === k ? ' is-active' : ''}`} onClick={() => setLayout(k)}>{l}</button>
+              ))}
+              {([['serif', '宋体'], ['sans', '黑体'], ['mono', '等宽']] as const).map(([k, l]) => (
+                <button key={k} type="button" className={`seg-btn${font === k ? ' is-active' : ''}`} onClick={() => setFont(k)}>{l}</button>
+              ))}
+            </div>
+            <Slider label="天气强度" value={Math.round(intensity * 100)} min={15} max={100} step={5} formatValue={v => `${v}%`} onChange={v => setIntensity(v / 100)} />
+            <Slider label="动画速度" value={speed} min={0.2} max={2.4} step={0.1} formatValue={v => `${v.toFixed(1)}×`} onChange={setSpeed} />
+            <Slider label="字号" value={fontSize} min={24} max={68} formatValue={v => `${v}px`} onChange={setFontSize} />
+            {weather === 'sun' && (
+              <Slider label="日照角度" value={Math.round(sunAngle * 100)} min={0} max={100} step={2} formatValue={v => `${v}%`} onChange={v => setSunAngle(v / 100)} />
+            )}
+            <Switch label="纸张颗粒质感" checked={paperGrain} onCheckedChange={setPaperGrain} />
+          </Collapsible>
+
+          <div className="btn-row">
+            <button type="button" className="lab-btn is-primary" onClick={exportPng}>
+              <Download className="icon" style={{ width: 16, height: 16 }} />
+              导出 PNG
+            </button>
+            <button type="button" className="lab-btn" disabled={recording} onClick={handleRecord}>
+              <Video className="icon" style={{ width: 16, height: 16 }} />
+              {recording ? '录制中…' : '录制 4s'}
+            </button>
+          </div>
+        </>
+      }
+      guide={<p>切换七种气象后，字形本身会产生对应的物理偏移、湿润晕染、霜雪覆盖、雾气隐现或海浪折射。在「夜晚」模式下移动鼠标或手指即可照亮文字；右上角支持全屏沉浸阅读。</p>}
+    >
+      <div className="studio-stage is-stretch">
         <div
           ref={stageWrapRef}
           className="canvas-frame"
-          style={{ position: 'relative', background: weather === 'night' ? '#0E1217' : paletteColors[0] }}
+          style={{ position: 'relative', background: weather === 'night' ? '#0E1217' : paletteColors[0], boxShadow: 'var(--shadow-soft)' }}
         >
           <canvas
             ref={canvasRef}
@@ -374,103 +448,15 @@ export function WeatherTextLab() {
           />
           <button
             type="button"
-            className="icon-btn"
+            className="icon-btn is-bordered"
             aria-label="全屏阅读"
-            style={{ position: 'absolute', top: 12, right: 12, width: 34, height: 34 }}
+            style={{ position: 'absolute', top: 14, right: 14 }}
             onClick={() => void toggleFullscreen()}
           >
-            {fullscreen ? <Minimize2 className="icon" style={{ width: 15, height: 15 }} /> : <Maximize2 className="icon" style={{ width: 15, height: 15 }} />}
+            {fullscreen ? <Minimize2 className="icon" style={{ width: 16, height: 16 }} /> : <Maximize2 className="icon" style={{ width: 16, height: 16 }} />}
           </button>
         </div>
       </div>
-
-      <aside className="studio-rail">
-        <PaletteSyncBar onApply={() => { setPaletteColors([activePalette.colors[0], activePalette.colors[4], activePalette.colors[2]]); notify('已同步当前配色') }} />
-
-        <div className="ctrl-group">
-          <label className="ctrl-label">气象环境</label>
-          <div className="seg-row">
-            {WEATHER_OPTIONS.map(w => (
-              <button
-                key={w.id}
-                type="button"
-                className={`seg-btn${weather === w.id ? ' is-active' : ''}`}
-                onClick={() => setWeather(w.id)}
-              >
-                {w.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="ctrl-group">
-          <label className="ctrl-label">
-            <span>文字内容</span>
-            <span style={{ display: 'flex', gap: 6 }}>
-              {POEMS.map(p => (
-                <button key={p.label} type="button" style={{ fontSize: 11, color: 'var(--brand)' }} onClick={() => setText(p.text)}>
-                  {p.label}
-                </button>
-              ))}
-            </span>
-          </label>
-          <textarea className="ctrl-textarea" value={text} onChange={e => setText(e.target.value)} />
-        </div>
-
-        <div className="ctrl-group">
-          <label className="ctrl-label">排版与字体</label>
-          <div className="seg-row">
-            {([['center', '居中'], ['horizontal', '横排'], ['vertical', '竖排']] as const).map(([k, l]) => (
-              <button key={k} type="button" className={`seg-btn${layout === k ? ' is-active' : ''}`} onClick={() => setLayout(k)}>{l}</button>
-            ))}
-            {([['serif', '宋体'], ['sans', '黑体'], ['mono', '等宽']] as const).map(([k, l]) => (
-              <button key={k} type="button" className={`seg-btn${font === k ? ' is-active' : ''}`} onClick={() => setFont(k)}>{l}</button>
-            ))}
-          </div>
-        </div>
-
-        <div className="ctrl-group">
-          <label className="ctrl-label">天气强度 <output className="mono">{Math.round(intensity * 100)}%</output></label>
-          <input type="range" className="ctrl-range" min={0.15} max={1} step={0.05} value={intensity} onChange={e => setIntensity(+e.target.value)} />
-        </div>
-        <div className="ctrl-group">
-          <label className="ctrl-label">动画速度 <output className="mono">{speed.toFixed(1)}×</output></label>
-          <input type="range" className="ctrl-range" min={0.2} max={2.4} step={0.1} value={speed} onChange={e => setSpeed(+e.target.value)} />
-        </div>
-        <div className="ctrl-group">
-          <label className="ctrl-label">字号 <output className="mono">{fontSize}px</output></label>
-          <input type="range" className="ctrl-range" min={24} max={68} value={fontSize} onChange={e => setFontSize(+e.target.value)} />
-        </div>
-        {weather === 'sun' && (
-          <div className="ctrl-group">
-            <label className="ctrl-label">日照角度 <output className="mono">{Math.round(sunAngle * 100)}%</output></label>
-            <input type="range" className="ctrl-range" min={0} max={1} step={0.02} value={sunAngle} onChange={e => setSunAngle(+e.target.value)} />
-          </div>
-        )}
-        <button type="button" className={`lab-btn${paperGrain ? ' is-active' : ''}`} onClick={() => setPaperGrain(v => !v)}>
-          {paperGrain ? '已开启纸张颗粒' : '开启纸张颗粒'}
-        </button>
-
-        <div className="btn-row">
-          <button
-            type="button"
-            className="lab-btn is-primary"
-            onClick={() => {
-              if (canvasRef.current) {
-                downloadCanvasPng(canvasRef.current, `yuye-weather-${weather}.png`)
-                notify('已导出此刻 PNG')
-              }
-            }}
-          >
-            <Download className="icon" style={{ width: 15, height: 15 }} />
-            导出 PNG
-          </button>
-          <button type="button" className="lab-btn" disabled={recording} onClick={handleRecord}>
-            <Video className="icon" style={{ width: 15, height: 15 }} />
-            {recording ? '录制中…' : '录制 4s 视频'}
-          </button>
-        </div>
-      </aside>
     </StudioShell>
   )
 }

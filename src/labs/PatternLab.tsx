@@ -3,6 +3,7 @@ import { Download, RefreshCw } from 'lucide-react'
 import { useLab } from '../state/labStore'
 import { downloadSvgString, exportElementPng } from '../utils/export'
 import { PaletteSyncBar, StudioShell } from '../components/StudioShell'
+import { Slider } from '../components/ui/Slider'
 
 function mulberry32(a: number) {
   return () => {
@@ -47,28 +48,105 @@ export function PatternLab() {
     return new XMLSerializer().serializeToString(svg)
   }
 
+  const exportSvg = () => {
+    const s = getSvgString()
+    if (s) {
+      downloadSvgString(s, `yuye-${tab}.svg`)
+      notify('已导出矢量 SVG')
+    }
+  }
+
   return (
     <StudioShell
       id="pattern"
+      variant="atelier"
+      controlsTitle="构成参数"
       tabs={[
-        { id: 'weave', label: '织纹' },
-        { id: 'bauhaus', label: '构成' },
-        { id: 'seal', label: '印记' },
+        { id: 'weave', label: '东方织纹' },
+        { id: 'bauhaus', label: '包豪斯构成' },
+        { id: 'seal', label: '极简印记' },
       ]}
       activeTab={tab}
       onTabChange={t => setTab(t as typeof tab)}
+      mobilePrimaryAction={
+        <button type="button" className="lab-btn" onClick={exportSvg}>
+          <Download className="icon" style={{ width: 16, height: 16 }} />
+          导出 SVG
+        </button>
+      }
+      controls={
+        <>
+          <PaletteSyncBar onApply={() => { setColors([...activePalette.colors]); notify('已同步当前配色') }} />
+
+          {tab === 'weave' && (
+            <>
+              <div className="seg-row">
+                {([['seigaiha', '青海波'], ['ice', '冰裂'], ['hemp', '麻叶'], ['fret', '回纹']] as const).map(([k, l]) => (
+                  <button key={k} type="button" className={`seg-btn${weave === k ? ' is-active' : ''}`} onClick={() => setWeave(k)}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+              <Slider label="单元尺度" value={scale} min={24} max={96} formatValue={v => `${v}px`} onChange={setScale} />
+              <Slider label="线宽" value={strokeW} min={0.6} max={3} step={0.2} formatValue={v => v.toFixed(1)} onChange={setStrokeW} />
+            </>
+          )}
+
+          {tab === 'bauhaus' && (
+            <button type="button" className="lab-btn" onClick={() => setSeed(Math.floor(Math.random() * 99999))}>
+              <RefreshCw className="icon" style={{ width: 16, height: 16 }} />
+              随机种子 #{seed}
+            </button>
+          )}
+
+          {tab === 'seal' && (
+            <>
+              <div className="ctrl-group">
+                <label className="ctrl-label" htmlFor="seal-txt">印文（1–4 字）</label>
+                <input id="seal-txt" className="ctrl-input" maxLength={4} value={sealText} onChange={e => setSealText(e.target.value)} />
+              </div>
+              <div className="seg-row">
+                <button type="button" className={`seg-btn${sealStyle === 'zhu' ? ' is-active' : ''}`} onClick={() => setSealStyle('zhu')}>朱文</button>
+                <button type="button" className={`seg-btn${sealStyle === 'bai' ? ' is-active' : ''}`} onClick={() => setSealStyle('bai')}>白文</button>
+                <button type="button" className={`seg-btn${sealShape === 'square' ? ' is-active' : ''}`} onClick={() => setSealShape('square')}>方印</button>
+                <button type="button" className={`seg-btn${sealShape === 'round' ? ' is-active' : ''}`} onClick={() => setSealShape('round')}>圆印</button>
+              </div>
+            </>
+          )}
+
+          <div className="btn-row">
+            <button type="button" className="lab-btn is-primary" onClick={exportSvg}>
+              <Download className="icon" style={{ width: 16, height: 16 }} />
+              导出 SVG
+            </button>
+            <button
+              type="button"
+              className="lab-btn"
+              onClick={async () => {
+                if (svgWrapRef.current) {
+                  await exportElementPng(svgWrapRef.current, `yuye-${tab}.png`, 3)
+                  notify('已导出 PNG')
+                }
+              }}
+            >
+              导出 PNG
+            </button>
+          </div>
+        </>
+      }
+      guide={<p>生成纯矢量 SVG 纹样、几何海报或极简藏书章，导出后可在 Figma、Illustrator 或印刷流程中无损缩放使用。</p>}
     >
-      <div className="studio-stage">
+      <div className="studio-stage is-neutral">
         <div
           ref={svgWrapRef}
           style={{
             width: '100%',
-            maxWidth: tab === 'seal' ? 320 : tab === 'bauhaus' ? 420 : 620,
-            border: '1px solid var(--rule)',
+            maxWidth: tab === 'seal' ? 320 : tab === 'bauhaus' ? 440 : 680,
             background: tab === 'seal' ? 'transparent' : colors[0],
-            padding: tab === 'seal' ? 40 : 0,
+            padding: tab === 'seal' ? 48 : 0,
             display: 'grid',
             placeItems: 'center',
+            boxShadow: tab === 'seal' ? 'none' : 'var(--shadow-soft)',
           }}
         >
           {tab === 'weave' && (
@@ -118,24 +196,24 @@ export function PatternLab() {
                   <rect key={s.id} x={s.x} y={s.y} width={s.w} height={s.h} fill={s.color} opacity={s.opacity} />
                 )
               )}
-              <text x="36" y="652" fill={colors[4]} fontSize="18" fontFamily="DM, sans-serif">
+              <text x="36" y="652" fill={colors[4]} fontSize="20" fontFamily="DM, sans-serif">
                 YUYE LAB · BAUHAUS #{seed}
               </text>
             </svg>
           )}
 
           {tab === 'seal' && (
-            <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style={{ width: 200, height: 200 }}>
+            <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style={{ width: 220, height: 220 }}>
               {sealShape === 'square' ? (
-                <rect x="14" y="14" width="172" height="172" rx="8" fill={sealStyle === 'bai' ? '#B63E32' : 'none'} stroke="#B63E32" strokeWidth={sealStyle === 'zhu' ? 8 : 0} />
+                <rect x="14" y="14" width="172" height="172" rx="8" fill={sealStyle === 'bai' ? '#A63A32' : 'none'} stroke="#A63A32" strokeWidth={sealStyle === 'zhu' ? 8 : 0} />
               ) : (
-                <circle cx="100" cy="100" r="84" fill={sealStyle === 'bai' ? '#B63E32' : 'none'} stroke="#B63E32" strokeWidth={sealStyle === 'zhu' ? 8 : 0} />
+                <circle cx="100" cy="100" r="84" fill={sealStyle === 'bai' ? '#A63A32' : 'none'} stroke="#A63A32" strokeWidth={sealStyle === 'zhu' ? 8 : 0} />
               )}
               <text
                 x="100"
                 y="118"
                 textAnchor="middle"
-                fill={sealStyle === 'bai' ? '#F7F5F0' : '#B63E32'}
+                fill={sealStyle === 'bai' ? '#F7F6F2' : '#A63A32'}
                 fontFamily="Songti SC, STSong, serif"
                 fontWeight="600"
                 fontSize={sealText.length <= 2 ? 64 : 44}
@@ -147,62 +225,6 @@ export function PatternLab() {
           )}
         </div>
       </div>
-
-      <aside className="studio-rail">
-        <PaletteSyncBar onApply={() => { setColors([...activePalette.colors]); notify('已同步当前配色') }} />
-
-        {tab === 'weave' && (
-          <>
-            <div className="seg-row">
-              {([['seigaiha', '青海波'], ['ice', '冰裂'], ['hemp', '麻叶'], ['fret', '回纹']] as const).map(([k, l]) => (
-                <button key={k} type="button" className={`seg-btn${weave === k ? ' is-active' : ''}`} onClick={() => setWeave(k)}>
-                  {l}
-                </button>
-              ))}
-            </div>
-            <div className="ctrl-group">
-              <label className="ctrl-label">单元尺度 <output className="mono">{scale}px</output></label>
-              <input type="range" className="ctrl-range" min={24} max={96} value={scale} onChange={e => setScale(+e.target.value)} />
-            </div>
-            <div className="ctrl-group">
-              <label className="ctrl-label">线宽 <output className="mono">{strokeW.toFixed(1)}</output></label>
-              <input type="range" className="ctrl-range" min={0.6} max={3} step={0.2} value={strokeW} onChange={e => setStrokeW(+e.target.value)} />
-            </div>
-          </>
-        )}
-
-        {tab === 'bauhaus' && (
-          <button type="button" className="lab-btn" onClick={() => setSeed(Math.floor(Math.random() * 99999))}>
-            <RefreshCw className="icon" style={{ width: 15, height: 15 }} />
-            随机种子 #{seed}
-          </button>
-        )}
-
-        {tab === 'seal' && (
-          <>
-            <div className="ctrl-group">
-              <label className="ctrl-label">印文（1–4 字）</label>
-              <input className="ctrl-input" maxLength={4} value={sealText} onChange={e => setSealText(e.target.value)} />
-            </div>
-            <div className="seg-row">
-              <button type="button" className={`seg-btn${sealStyle === 'zhu' ? ' is-active' : ''}`} onClick={() => setSealStyle('zhu')}>朱文</button>
-              <button type="button" className={`seg-btn${sealStyle === 'bai' ? ' is-active' : ''}`} onClick={() => setSealStyle('bai')}>白文</button>
-              <button type="button" className={`seg-btn${sealShape === 'square' ? ' is-active' : ''}`} onClick={() => setSealShape('square')}>方印</button>
-              <button type="button" className={`seg-btn${sealShape === 'round' ? ' is-active' : ''}`} onClick={() => setSealShape('round')}>圆印</button>
-            </div>
-          </>
-        )}
-
-        <div className="btn-row">
-          <button type="button" className="lab-btn is-primary" onClick={() => { const s = getSvgString(); if (s) { downloadSvgString(s, `yuye-${tab}.svg`); notify('已导出矢量 SVG') } }}>
-            <Download className="icon" style={{ width: 15, height: 15 }} />
-            导出 SVG
-          </button>
-          <button type="button" className="lab-btn" onClick={async () => { if (svgWrapRef.current) { await exportElementPng(svgWrapRef.current, `yuye-${tab}.png`, 3); notify('已导出 PNG') } }}>
-            导出 PNG
-          </button>
-        </div>
-      </aside>
     </StudioShell>
   )
 }

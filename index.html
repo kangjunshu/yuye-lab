@@ -4,16 +4,25 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>YUYE LAB · 裕野设计实验室</title>
-  <meta name="description" content="裕野的独立设计与视觉实验空间：色彩档案、汉字排版、暗房网点、声形海报、风场与几何构成。" />
+  <meta name="description" content="裕野的独立设计与视觉实验空间：色彩档案、汉字排版、暗房网点、声形海报、风场与情绪印刷。" />
   <link rel="icon" href="./yuye.jpeg" />
+  <style>
+    @font-face { font-family: "Tall"; src: url("./fonts/tall.woff") format("woff"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "DM"; src: url("./fonts/dm-sans.woff") format("woff"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "IBM Plex Sans"; src: url("./fonts/plex-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "IBM Plex Sans"; src: url("./fonts/plex-450.woff2") format("woff2"); font-weight: 450; font-display: swap; }
+    @font-face { font-family: "IBM Plex Sans"; src: url("./fonts/plex-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+    @font-face { font-family: "IBM Plex Sans"; src: url("./fonts/plex-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+    @font-face { font-family: "Yuye Text SC"; src: url("./fonts/plex-sc-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "Yuye Text SC"; src: url("./fonts/plex-sc-450.woff2") format("woff2"); font-weight: 450; font-display: swap; }
+    @font-face { font-family: "Yuye Text SC"; src: url("./fonts/plex-sc-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+    @font-face { font-family: "Yuye Text SC"; src: url("./fonts/plex-sc-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+  </style>
   <script>
     try {
       const m = localStorage.getItem('yuyeLabMode');
       if (m === 'dark' || (!m && matchMedia('(prefers-color-scheme:dark)').matches)) {
         document.documentElement.dataset.mode = 'dark';
-      }
-      if (localStorage.getItem('yuyeLabGrid') === '1') {
-        document.documentElement.classList.add('show-grid');
       }
     } catch {}
   </script>

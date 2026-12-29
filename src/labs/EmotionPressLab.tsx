@@ -7,6 +7,8 @@ import { useLab } from '../state/labStore'
 import { hexToRgb, rgbToHex } from '../utils/color'
 import { downloadSvgString, exportElementPng } from '../utils/export'
 import { PaletteSyncBar, StudioShell } from '../components/StudioShell'
+import { Slider } from '../components/ui/Slider'
+import { Collapsible } from '../components/ui/Collapsible'
 
 type PrintMode = 'contour' | 'fluid' | 'halftone' | 'wave' | 'geometry' | 'strokes' | 'ink' | 'type'
 
@@ -131,12 +133,11 @@ export function EmotionPressLab() {
     })
   }
 
-  // Generate SVG artwork strictly driven by the 6 abstract parameters + d3-contour / simplex-noise
   const artwork = useMemo(() => {
     const W = 600, H = 760
     const pad = Math.round(36 + state.distance * 74)
     const iw = W - pad * 2
-    const ih = H - pad * 2 - 90
+    const ih = H - pad * 2 - 100
     const ox = pad, oy = pad
     const rand = rng(hashSeed(state.seed))
     const noise2D = createNoise2D(rand)
@@ -149,7 +150,6 @@ export function EmotionPressLab() {
     const elements: React.ReactNode[] = []
 
     if (state.mode === 'contour') {
-      // Real marching-squares topographic contours via d3-contour
       const gw = 38, gh = 44
       const values = new Array<number>(gw * gh)
       const freq = 0.045 + (1 - state.order) * 0.065 + state.flow * 0.04
@@ -213,7 +213,7 @@ export function EmotionPressLab() {
               cy={oy + r * ch + ch / 2 + (rand() - 0.5) * (1 - state.order) * 10}
               r={rad}
               fill={n > 0.65 ? secondary : n > 0.35 ? primary : ink}
-              opacity={0.75}
+              opacity={0.78}
             />
           )
         }
@@ -282,7 +282,6 @@ export function EmotionPressLab() {
         }
       }
     } else {
-      // Experimental typography
       const chars = [...(state.title || '情绪')]
       chars.forEach((ch, idx) => {
         const x = ox + iw * (0.2 + rand() * 0.6)
@@ -307,7 +306,7 @@ export function EmotionPressLab() {
       })
     }
 
-    return { W, H, bg, ink, primary, secondary, pad, elements }
+    return { W, H, bg, ink, pad, elements }
   }, [state, colors])
 
   const saveToCollection = async () => {
@@ -336,43 +335,39 @@ export function EmotionPressLab() {
     notify(`已印制收藏 ${rec.code}`)
   }
 
+  const exportPng = async () => {
+    if (posterRef.current) {
+      await exportElementPng(posterRef.current, `yuye-emotion-${state.seed}.png`, 3)
+      notify('已导出高清海报 PNG')
+    }
+  }
+
   return (
     <StudioShell
       id="emotion"
-      fullWidth={tab === 'saved'}
+      variant={tab === 'saved' ? 'wide' : 'atelier'}
+      controlsTitle="印制参数"
       tabs={[
         { id: 'studio', label: '印制台' },
         { id: 'saved', label: `收藏夹 · ${saved.length}` },
       ]}
       activeTab={tab}
       onTabChange={t => setTab(t as 'studio' | 'saved')}
-    >
-      {tab === 'studio' ? (
-        <>
-          <div className="studio-stage" style={{ justifyContent: 'flex-start' }}>
-            <div ref={posterRef} style={{ width: '100%', maxWidth: 420, background: artwork.bg, border: '1px solid var(--rule-strong)', boxShadow: '0 14px 40px rgba(0,0,0,0.08)' }}>
-              <svg viewBox={`0 0 ${artwork.W} ${artwork.H}`} xmlns="http://www.w3.org/2000/svg" style={{ width: '100%', height: 'auto' }}>
-                <rect width={artwork.W} height={artwork.H} fill={artwork.bg} />
-                {artwork.elements}
-                <line x1={artwork.pad} y1={artwork.H - 94} x2={artwork.W - artwork.pad} y2={artwork.H - 94} stroke={`${artwork.ink}28`} strokeWidth="1" />
-                <text x={artwork.pad} y={artwork.H - 58} fill={artwork.ink} fontSize="22" fontWeight="500" fontFamily="IBM Plex Sans, Yuye Text SC, sans-serif">
-                  {state.title}
-                </text>
-                <text x={artwork.W - artwork.pad} y={artwork.H - 58} fill={`${artwork.ink}88`} fontSize="13" fontFamily="DM, sans-serif" textAnchor="end">
-                  {state.seed} · {MODES.find(m => m.id === state.mode)?.label}
-                </text>
-                <text x={artwork.pad} y={artwork.H - 30} fill={`${artwork.ink}70`} fontSize="11" fontFamily="DM, sans-serif">
-                  YUYE LAB EMOTION PRESS · {Math.round(state.intensity * 100)}/{Math.round(state.order * 100)}/{Math.round(state.warmth * 100)}/{Math.round(state.distance * 100)}/{Math.round(state.flow * 100)}/{Math.round(state.time * 100)}
-                </text>
-              </svg>
-            </div>
-          </div>
-
-          <aside className="studio-rail">
+      mobilePrimaryAction={
+        tab === 'studio' ? (
+          <button type="button" className="lab-btn" onClick={randomize}>
+            <RefreshCw className="icon" style={{ width: 16, height: 16 }} />
+            随机印制
+          </button>
+        ) : undefined
+      }
+      controls={
+        tab === 'studio' ? (
+          <>
             <PaletteSyncBar onApply={() => { setColors([...activePalette.colors]); notify('已同步当前配色') }} />
 
             <div className="ctrl-group">
-              <label className="ctrl-label">生成艺术形式</label>
+              <span className="ctrl-label">印制形式</span>
               <div className="seg-row">
                 {MODES.map(m => (
                   <button key={m.id} type="button" className={`seg-btn${state.mode === m.id ? ' is-active' : ''}`} onClick={() => commit({ mode: m.id })}>
@@ -382,73 +377,45 @@ export function EmotionPressLab() {
               </div>
             </div>
 
-            <div className="ctrl-group">
-              <label className="ctrl-label">作品标题</label>
-              <input className="ctrl-input" value={state.title} onChange={e => setState(prev => ({ ...prev, title: e.target.value }))} />
-            </div>
+            <Slider label="情绪强度" value={Math.round(state.intensity * 100)} min={0} max={100} step={2} onChange={v => commit({ intensity: v / 100 })} />
+            <Slider label="秩序程度" value={Math.round(state.order * 100)} min={0} max={100} step={2} onChange={v => commit({ order: v / 100 })} />
+            <Slider label="冷暖倾向" value={Math.round(state.warmth * 100)} min={0} max={100} step={2} onChange={v => commit({ warmth: v / 100 })} />
 
-            <div className="ctrl-group">
-              <label className="ctrl-label">随机种子</label>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <input className="ctrl-input mono" value={state.seed} onChange={e => setState(prev => ({ ...prev, seed: e.target.value }))} />
-                <button type="button" className="icon-btn" style={{ borderRadius: 2, flex: 'none' }} aria-label="随机生成" onClick={randomize}>
-                  <RefreshCw className="icon" style={{ width: 15, height: 15 }} />
-                </button>
+            <Collapsible title="疏离、流动、时间与种子">
+              <Slider label="疏离程度" value={Math.round(state.distance * 100)} min={0} max={100} step={2} onChange={v => commit({ distance: v / 100 })} />
+              <Slider label="流动程度" value={Math.round(state.flow * 100)} min={0} max={100} step={2} onChange={v => commit({ flow: v / 100 })} />
+              <Slider label="时间感" value={Math.round(state.time * 100)} min={0} max={100} step={2} onChange={v => commit({ time: v / 100 })} />
+              <div className="ctrl-group">
+                <label className="ctrl-label" htmlFor="ep-title">作品标题</label>
+                <input id="ep-title" className="ctrl-input" value={state.title} onChange={e => setState(prev => ({ ...prev, title: e.target.value }))} />
               </div>
-            </div>
-
-            {([
-              ['情绪强度', 'intensity'],
-              ['秩序程度', 'order'],
-              ['冷暖倾向', 'warmth'],
-              ['疏离程度', 'distance'],
-              ['流动程度', 'flow'],
-              ['时间感', 'time'],
-            ] as const).map(([label, key]) => (
-              <div className="ctrl-group" key={key}>
-                <label className="ctrl-label">
-                  {label}
-                  <output className="mono">{Math.round(state[key] * 100)}</output>
-                </label>
-                <input
-                  type="range"
-                  className="ctrl-range"
-                  min={0}
-                  max={1}
-                  step={0.02}
-                  value={state[key]}
-                  onChange={e => commit({ [key]: +e.target.value })}
-                />
+              <div className="ctrl-group">
+                <label className="ctrl-label" htmlFor="ep-seed">随机种子</label>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input id="ep-seed" className="ctrl-input mono" value={state.seed} onChange={e => setState(prev => ({ ...prev, seed: e.target.value }))} />
+                  <button type="button" className="icon-btn is-bordered" aria-label="随机生成" onClick={randomize}>
+                    <RefreshCw className="icon" style={{ width: 16, height: 16 }} />
+                  </button>
+                </div>
               </div>
-            ))}
+            </Collapsible>
 
             <div className="btn-row">
-              <button type="button" className="lab-btn" disabled={!history.length} onClick={undo}>
-                <Undo2 className="icon" style={{ width: 14, height: 14 }} />
-                撤销
+              <button type="button" className="lab-btn" disabled={!history.length} onClick={undo} aria-label="撤销">
+                <Undo2 className="icon" style={{ width: 16, height: 16 }} />
               </button>
-              <button type="button" className="lab-btn" disabled={!future.length} onClick={redo}>
-                <Redo2 className="icon" style={{ width: 14, height: 14 }} />
-                重做
+              <button type="button" className="lab-btn" disabled={!future.length} onClick={redo} aria-label="重做">
+                <Redo2 className="icon" style={{ width: 16, height: 16 }} />
               </button>
               <button type="button" className="lab-btn" onClick={() => void saveToCollection()}>
-                <Bookmark className="icon" style={{ width: 14, height: 14 }} />
+                <Bookmark className="icon" style={{ width: 16, height: 16 }} />
                 收藏
               </button>
             </div>
 
             <div className="btn-row">
-              <button
-                type="button"
-                className="lab-btn is-primary"
-                onClick={async () => {
-                  if (posterRef.current) {
-                    await exportElementPng(posterRef.current, `yuye-emotion-${state.seed}.png`, 3)
-                    notify('已导出高清海报 PNG')
-                  }
-                }}
-              >
-                <Download className="icon" style={{ width: 15, height: 15 }} />
+              <button type="button" className="lab-btn is-primary" onClick={() => void exportPng()}>
+                <Download className="icon" style={{ width: 16, height: 16 }} />
                 导出 PNG
               </button>
               <button
@@ -458,33 +425,54 @@ export function EmotionPressLab() {
                   const svg = posterRef.current?.querySelector('svg')
                   if (svg) {
                     downloadSvgString(new XMLSerializer().serializeToString(svg), `yuye-emotion-${state.seed}.svg`)
-                    notify('已导出可印刷矢量 SVG')
+                    notify('已导出矢量 SVG')
                   }
                 }}
               >
                 导出 SVG
               </button>
             </div>
-          </aside>
-        </>
+          </>
+        ) : undefined
+      }
+      guide={<p>以「d3-contour」等高线与「simplex-noise」程序化算法生成具有印刷价值的海报作品，支持六维情绪参数实时联动、撤销重做、种子复现、本地收藏以及高清 PNG 与矢量 SVG 双格式导出。</p>}
+    >
+      {tab === 'studio' ? (
+        <div className="studio-stage is-neutral">
+          <div ref={posterRef} style={{ width: '100%', maxWidth: 480, background: artwork.bg, boxShadow: 'var(--shadow-soft)' }}>
+            <svg viewBox={`0 0 ${artwork.W} ${artwork.H}`} xmlns="http://www.w3.org/2000/svg" style={{ width: '100%', height: 'auto' }}>
+              <rect width={artwork.W} height={artwork.H} fill={artwork.bg} />
+              {artwork.elements}
+              <line x1={artwork.pad} y1={artwork.H - 96} x2={artwork.W - artwork.pad} y2={artwork.H - 96} stroke={`${artwork.ink}28`} strokeWidth="1" />
+              <text x={artwork.pad} y={artwork.H - 58} fill={artwork.ink} fontSize="24" fontWeight="500" fontFamily="IBM Plex Sans, Yuye Text SC, sans-serif">
+                {state.title}
+              </text>
+              <text x={artwork.W - artwork.pad} y={artwork.H - 58} fill={`${artwork.ink}99`} fontSize="15" fontFamily="DM, sans-serif" textAnchor="end">
+                {state.seed} · {MODES.find(m => m.id === state.mode)?.label}
+              </text>
+              <text x={artwork.pad} y={artwork.H - 28} fill={`${artwork.ink}88`} fontSize="14" fontFamily="DM, sans-serif">
+                YUYE LAB · {Math.round(state.intensity * 100)}/{Math.round(state.order * 100)}/{Math.round(state.warmth * 100)}
+              </text>
+            </svg>
+          </div>
+        </div>
       ) : (
-        <div style={{ padding: '24px 0' }}>
+        <div style={{ padding: '28px 0' }}>
           {saved.length === 0 ? (
-            <div style={{ border: '1px dashed var(--rule-strong)', padding: 48, textAlign: 'center', color: 'var(--muted)' }}>
+            <div style={{ borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', padding: '56px 24px', textAlign: 'center', color: 'var(--ink-muted)', fontSize: 16 }}>
               还没有收藏印张。在印制台调整参数后点击「收藏」。
             </div>
           ) : (
             <div className="palette-archive-grid">
               {saved.map(rec => (
-                <div key={rec.id} className="palette-card" style={{ padding: 14, gap: 10 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--muted)' }}>
-                    <span className="num">{rec.code}</span>
-                    <span>{MODES.find(m => m.id === rec.mode)?.label}</span>
-                  </div>
-                  <div className="palette-card-swatches" style={{ height: 42 }}>
+                <div key={rec.id} className="palette-specimen" style={{ cursor: 'default' }}>
+                  <div className="palette-specimen-bar" style={{ height: 56 }}>
                     {rec.paletteColors.map((c, i) => <i key={i} style={{ background: c }} />)}
                   </div>
-                  <strong style={{ fontSize: 15 }}>{rec.title}</strong>
+                  <div className="palette-specimen-foot">
+                    <strong>{rec.title}</strong>
+                    <span>{rec.code}</span>
+                  </div>
                   <div className="btn-row">
                     <button
                       type="button"
@@ -500,12 +488,13 @@ export function EmotionPressLab() {
                     <button
                       type="button"
                       className="seg-btn"
+                      aria-label="删除印张"
                       onClick={async () => {
                         await labDb.emotionPrints.delete(rec.id)
                         setSaved(prev => prev.filter(s => s.id !== rec.id))
                       }}
                     >
-                      <Trash2 className="icon" style={{ width: 12, height: 12, display: 'inline' }} />
+                      <Trash2 className="icon" style={{ width: 15, height: 15 }} />
                     </button>
                   </div>
                 </div>
